@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/MotoLog.Web/MotoLog.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MotoLog.ArchitectureTests/MotoLog.ArchitectureTests.csproj" />
+    <Project Path="tests/MotoLog.Web.Tests/MotoLog.Web.Tests.csproj" />
+  </Folder>
+</Solution>

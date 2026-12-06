@@ -1,0 +1,44 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+artifacts/
+publish/
+
+# Test output
+TestResults/
+*.trx
+coverage*.xml
+*.coverage
+
+# IDE and user files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userprefs
+*.DotSettings.user
+
+# Local configuration and secrets (never commit)
+.env
+.env.*
+appsettings.*.local.json
+appsettings.Local.json
+secrets.json
+*.pfx
+*.pem
+*.key
+
+# Logs and temporary files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Node placeholders
+node_modules/
+
+# Tracked on purpose (listed for clarity, do not ignore):
+#   global.json, packages.lock.json
