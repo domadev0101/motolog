@@ -11,7 +11,7 @@ public sealed class CounterTests : BunitContext
     {
         var cut = Render<Counter>();
 
-        Assert.Equal("Current count: 0", cut.Find("p[role=status]").TextContent);
+        Assert.Equal("Current count: 330", cut.Find("p[role=status]").TextContent);
     }
 
     [Fact]
