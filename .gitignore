@@ -42,3 +42,8 @@ node_modules/
 
 # Tracked on purpose (listed for clarity, do not ignore):
 #   global.json, packages.lock.json
+
+# Agent team installed from the private agent-team repo (source of truth)
+/.claude/agents/dx01-*.md
+/.claude/skills/dx01-*/
+/.claude/dx01-installed.txt
