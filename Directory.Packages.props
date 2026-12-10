@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- Lets a PackageVersion below also raise a package that only comes in transitively. -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
   <ItemGroup>
@@ -9,6 +11,12 @@
     <PackageVersion Include="bunit" Version="2.15.2" />
     <PackageVersion Include="TngTech.ArchUnitNET" Version="0.13.5" />
     <PackageVersion Include="TngTech.ArchUnitNET.xUnitV3" Version="0.13.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Security pin: comes in transitively via bunit (ASP.NET Core Components packages).
+         10.0.13 is affected by GHSA-rqwp-67g9-2w53 (fixed in 10.0.16). Remove once bunit brings 10.0.16 or later. -->
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="10.0.16" />
   </ItemGroup>
 
 </Project>
