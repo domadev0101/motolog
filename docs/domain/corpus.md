@@ -1,6 +1,6 @@
 # Corpus: MotoLog
 
-Sources: context/interview.md (interview notes, confirmed by the expert), context/prd.md (PRD, reviewed by the expert), expert answers given during Event Storming (translated from Polish).
+Sources: context/interview.md (interview notes, confirmed by the expert), context/prd.md (PRD, reviewed by the expert), expert answers given during Event Storming and during model design (translated from Polish).
 
 | ID | Quote | Source |
 | --- | --- | --- |
@@ -151,3 +151,20 @@ Sources: context/interview.md (interview notes, confirmed by the expert), contex
 | C145 | "I do not know, it is too detailed; it is a normal visit to the workshop, I just call it the big inspection because then I do more than an oil change" | expert answer, 2026-12-14 (translated from Polish) |
 | C146 | "it is a normal booking at the workshop after the season, to sort out the motorcycle before winter storage" | expert answer, 2026-12-14 (translated from Polish) |
 | C147 | "a trip plan is entered into the app: dates and planned km, and the app shows which deadlines fall during the trip and after the return" | expert answer, 2026-12-14 (chose option (a) as worded by the Architect, not her own words) |
+| C148 | "offline, noting the odometer reading and viewing the current state of the motorcycle should be available, so that I can quickly check what is going on" | expert answer, 2026-12-15 (translated from Polish) |
+| C149 | "for now the visit history offline is not that necessary, because I am not without internet for a week; it may be a short loss, and the history can be browsed when there is internet" | expert answer, 2026-12-15 (translated from Polish; she said "it seems to me" and "for now") |
+| C150 | "yes, it must be recalculated immediately, also without the network" | expert answer, 2026-12-15 (translated from Polish; answer to whether noting the odometer reading offline recalculates the current state) |
+| C151 | "for now we design for one motorcycle only" | expert answer, 2026-12-15 (translated from Polish) |
+| C152 | "I add an invoice, there is no internet, so the status of the oil is not updated; it is logical that I wait until there is internet and everything is recalculated there" | expert answer, 2026-12-15 (translated from Polish) |
+| C153 | "nothing bad happens; I know I have just changed the oil, a few minutes do not bother me" | expert answer, 2026-12-15 (chose option (a) as worded by the Architect, not her own words; about a delay of a few minutes between confirming an invoice and the current state) |
+| C154 | "this information is probably unnecessary to me" | expert answer, 2026-12-15 (translated from Polish; about showing where each due point comes from) |
+| C155 | "it has not happened so far, but I do not rule out such a situation" | expert answer, 2026-12-15 (translated from Polish; about an invoice or a cost in a currency other than PLN) |
+| C156 | "me" | expert answer, 2026-12-15 (translated from Polish; shortened at the expert's request; about who builds the product) |
+| C157 | "let us do V2; every model will have a clear responsibility" | expert answer, 2026-12-15 (translated from Polish; her choice of option V2 in ADR 0001 and her reason) |
+| C158 | "when I upload an invoice to the app and work with it, I fill everything in right away; I do not do it on the run, on the road" | expert answer, 2026-12-15 (translated from Polish; her reason for choosing S2, item matching at invoice review, as worded by the Architect, in ADR 0001) |
+| C159 | "yes, from invoices only suggestions are created, which I confirm" | expert answer, 2026-12-15 (translated from Polish; answer to whether items from invoices are only suggestions, given C134) |
+| C160 | "I also want to review and confirm the list from the manual once, before its rules start to compute due points" | expert answer, 2026-12-15 (translated from Polish) |
+| C161 | "this is a technical matter, we will settle it during the build" | expert answer, 2026-12-15 (translated from Polish; about a lost "Record jobs done" command, HS19) |
+| C162 | "confirming the list from the manual also means adopting its rules; due points count at once, and choosing a rule is only for when I want a different rule than in the manual" | expert answer, 2026-12-15 (translated from Polish) |
+| C163 | "I want to be able to correct an already confirmed visit, e.g. a wrongly matched item; the due point must then be computed again, also for the item reset by mistake" | expert answer, 2026-12-15 (translated from Polish; she marked the way the correction is passed from History to Motorcycle state as an open technical hot spot, HS20) |
+| C164 | "the review of the list from the manual in Document intake: I confirm" | expert answer, 2026-12-15 (translated from Polish; confirms the placement in docs/domain/context-map.md) |
