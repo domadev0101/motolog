@@ -1,6 +1,6 @@
 # Event Storming: MotoLog
 
-Status: draft. HS1, HS2, HS3, HS4, HS5, HS6, HS7, HS11, HS12, HS14 and HS15 answered; HS13, HS16 and HS18 parked by the expert; HS9 and HS17 narrowed; HS8 and HS10 open. Sources: context/interview.md, context/prd.md, expert answers. Evidence: docs/domain/corpus.md.
+Status: draft. HS1, HS2, HS3, HS4, HS5, HS6, HS7, HS11, HS12, HS14 and HS15 answered; HS13, HS16 and HS18 parked by the expert; HS9 and HS17 narrowed; HS8, HS10, HS19 and HS20 open. Sources: context/interview.md, context/prd.md, expert answers. Evidence: docs/domain/corpus.md.
 
 ## 1. Legend
 
@@ -21,10 +21,12 @@ Status: draft. HS1, HS2, HS3, HS4, HS5, HS6, HS7, HS11, HS12, HS14 and HS15 answ
 | # | Event | Command | Actor | Read model | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | 32 | Owner's manual uploaded | Upload owner's manual | Rider | Periodic maintenance schedule | [C133] |
-| 33 | Item list created | Create item list from the manual and the invoices (P18, P19) | Document reader, external system (`hypothesis`, HY1) | Periodic maintenance schedule, invoice data | [C133, C134] |
+| 33 | Item list created (from the manual, as a list under review) | Create item list from the manual (P18); items from invoices are added by the rider during invoice review (34, P19) | Document reader, external system (`hypothesis`, HY1) | Periodic maintenance schedule | [C133, C134, C159] |
+| 37 | Item list confirmed | Confirm item list (she reviews the list generated from the manual once and confirms it; confirming also adopts the manual's rules, and due points count at once; until then its rules count for no due point) | Rider | Item list under review, Periodic maintenance schedule | [C160, C162] |
 | 1 | Invoice photo added | Add invoice photo | Rider | Folder of invoices | [C110, C70, C133] |
 | 2 | Invoice data read | Read invoice data (P1) | Invoice reader, external system (`hypothesis`, HY1) | Invoice photo | [C110] |
 | 3 | Invoice data corrected | Correct invoice data | Rider | Invoice data under review | [C67, C76] |
+| 36 | Invoice line matched to item | Match invoice line to item (the app suggests, the rider confirms or changes) | Rider | Invoice data under review, item list | [C158] |
 | 4 | Invoice data confirmed | Confirm invoice data | Rider | Invoice data under review | [C67, C90] |
 | 5 | Duplicate invoice detected | (P3) | Policy | Invoices already recorded | [C68, C91, C139, C140] |
 
@@ -32,7 +34,7 @@ Status: draft. HS1, HS2, HS3, HS4, HS5, HS6, HS7, HS11, HS12, HS14 and HS15 answ
 
 | # | Event | Command | Actor | Read model | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| 6 | Service visit recorded | Record service visit: normally from a confirmed invoice (P2); by hand only for a visit without an invoice, or (parked, HS18) when the invoice lists no jobs and the jobs are entered by hand from the mechanic's dictation | Rider | Service history | [C64, C87, C120, C121, C122, C141, C142] |
+| 6 | Service visit recorded | Record service visit: normally from a confirmed invoice (P2); by hand only for a visit without an invoice, or (parked, HS18) when the invoice lists no jobs and the jobs are entered by hand from the mechanic's dictation; by hand, jobs are picked from the item list | Rider | Service history | [C64, C87, C120, C121, C122, C141, C142] |
 | 7 | Item replaced | Record service visit | Rider | Overview of the last time each item was done | [C10, C61, C88, C117] |
 | 8 | Item checked | Record service visit | Rider | Overview of the last time each item was done | [C31, C61, C88, C118] |
 | 9 | Accessory installed | Record service visit | Rider | Service history | [C20, C65, C88] |
@@ -40,6 +42,7 @@ Status: draft. HS1, HS2, HS3, HS4, HS5, HS6, HS7, HS11, HS12, HS14 and HS15 answ
 | 11 | Roadworthiness test done | Record service visit | Rider | Current state of the motorcycle | [C18, C19, C65] |
 | 12 | Invoice photo attached to visit | Attach invoice photo | Rider | Service history | [C69, C89] |
 | 13 | Note added to visit | Add note | Rider | Service history | [C75, C103] |
+| 38 | Service visit corrected | Correct service visit (after it was recorded, e.g. a job matched to the wrong item) (P24) | Rider | Service history, item list | [C163] |
 | 31 | Fluid topped up (parked: the expert has not met topping up of coolant, in practice there is a replacement; revisit if the case appears) | Record service visit | Rider | Service history | [C124, C131] (see HS16) |
 
 ### 2.3 Deadlines and agreements
@@ -47,7 +50,7 @@ Status: draft. HS1, HS2, HS3, HS4, HS5, HS6, HS7, HS11, HS12, HS14 and HS15 answ
 | # | Event | Command | Actor | Read model | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | 34 | Item added to the list | Add item (she can extend the generated list) | Rider | Item list | [C134] |
-| 14 | Rule chosen for item | Choose rule (she chooses; the mechanic's recommendations are not recorded) | Rider | Periodic maintenance schedule, own rules | [C44, C45, C85, C127] |
+| 14 | Rule chosen for item | Choose rule (only when she wants a rule other than the manual's; the mechanic's recommendations are not recorded) | Rider | Periodic maintenance schedule, own rules | [C44, C45, C85, C127, C162] |
 | 15 | Rule changed | Change rule | Rider | Periodic maintenance schedule | [C19, C79, C82, C135] |
 | 16 | Item marked as judged by the mechanic or by wear | Mark item as judged | Rider | Overview of the last time each item was done | [C30, C47, C92, C104] |
 | 17 | Agreement with the mechanic made | Record agreement (any item may be deferred; the app does not block) | Rider (with the mechanic) | Current state of the motorcycle | [C21, C27, C28, C41, C113, C114, C115, C126] |
@@ -97,18 +100,20 @@ Status: draft. HS1, HS2, HS3, HS4, HS5, HS6, HS7, HS11, HS12, HS14 and HS15 answ
 | P15 | Season ended | The rider books a workshop visit to prepare the motorcycle for winter (done by the rider today; whether the app should remind her is not stated) | [C15, C146] |
 | P16 | Service visit recorded for a booked visit | Mark the booking fulfilled and stop its visit reminders | `hypothesis` (HY5) |
 | P17 | Item replaced | The item also counts as checked on that date | [C117]. Reading of the expert's answer: C117 says a check comes before a replacement; that it restarts the check deadline is our reading, to be confirmed. |
-| P18 | Owner's manual uploaded | Create the item list from the maintenance schedule table | [C133, C134] |
-| P19 | Invoice data confirmed | Add the items that are not yet on the list | [C133, C134] |
+| P18 | Owner's manual uploaded | Create the item list from the maintenance schedule table, as a list under review | [C133, C134, C160] |
+| P19 | Invoice line matched to no item, during review | Suggest a new item; the rider adds it (34) or matches the line to an existing item | [C133, C134, C158, C159] |
 | P20 | Latest odometer reading older than a set number of days, only in the season (time; the number of days is open, HS17) | Send a reminder to note the odometer reading | [C132, C136] |
 | P21 | Invoice data confirmed | Clear from "due" only the items that appear on the invoice; a booking does not clear any item | [C137, C138] |
 | P22 | Trip planned | Show which due points fall during the trip and after the return, using the planned km | [C147, C53, C39]. The way the answer was given: option (a) as worded by the Architect. |
+| P23 | Item list confirmed | The confirmed items and the manual's rules count for due points at once | [C160, C162] |
+| P24 | Service visit corrected | Recalculate the due points of every item the correction touches, including an item reset by mistake, from the jobs that remain recorded | [C163]. How the correction is passed on is open (HS20). Not stated: whether an agreement closed by the mistaken job (P6) opens again. |
 
 ## 4. Glossary check
 
 | Term | Meaning in the expert's words | Evidence | Conflict |
 | --- | --- | --- | --- |
-| Item | A part, fluid or task the history and deadlines refer to | [C84, C133, C134] | HS12 resolved: the list is generated from the manual's schedule table and from the invoices, and she can extend it. |
-| Rule | Distance and/or time interval counted from the last time done, with a source | [C44, C45, C85, C127] | HS2 resolved: the mechanic's recommendations are not recorded; only the rule she chooses and the agreements count [C127]. The PRD glossary still lists "mechanic" as a rule source (see section 7). |
+| Item | A part, fluid or task the history and deadlines refer to | [C84, C133, C134, C158, C159, C160] | HS12 resolved: the list is generated from the manual's schedule table and she reviews and confirms it once before its rules count; items from invoices are added when the rider reviews an invoice, as suggestions she confirms; she can extend the list. |
+| Rule | Distance and/or time interval counted from the last time done, with a source | [C44, C45, C85, C127, C162] | HS2 resolved: the mechanic's recommendations are not recorded; only the rule she chooses and the agreements count [C127]. Confirming the item list from the manual adopts its rules; she chooses a rule only when she wants a different one [C162]. The PRD glossary still lists "mechanic" as a rule source (see section 7). |
 | Agreement with the mechanic | A decision to do or check a job on a different date than its rule says; closed once the agreed job is done | [C21, C22, C60, C113, C126, C129] | HS1 and HS15 resolved: the agreed date is the due point, any item may be deferred, and the rule's passed date stays visible until the job is done. How an agreement "at the big inspection" gets its date was not decided (HS6 note). |
 | Check | (a) pre-ride check by her, (b) pre-trip check by the mechanic, (c) check job with a result such as "still fine", (d) "check, clean, adjust, lubricate or replace if necessary", (e) checking of many things during a comprehensive inspection | [C8, C9, C61, C80, C118] | Yes: five meanings. A replacement includes a check [C117] (HS3 answered). |
 | Inspection (przegląd) | Big inspection: a normal workshop visit after the season with more jobs than usual, to prepare the motorcycle for winter; pre-trip and post-trip inspection at the mechanic; roadworthiness test at a testing station | [C15, C16, C17, C18, C123, C125, C145, C146] | HS6 resolved for the big inspection (not a concept of its own). The Polish word still covers both a mechanic's visit and the legal test (HS8). |
@@ -118,7 +123,7 @@ Status: draft. HS1, HS2, HS3, HS4, HS5, HS6, HS7, HS11, HS12, HS14 and HS15 answ
 | Due point | The next odometer reading and/or date at which an item is next due, counted from the last time done with the rule in force; with both a distance and a time interval, whichever comes first | [C58, C128, C135] | HS5 resolved by the expert's choice of "whichever comes first"; the item it applies to was not named, and the manual's wording was not checked (C81). A rule changed between two jobs is parked (HS13). |
 | Latest known odometer reading | The reading with the newest date, whatever the order in which invoices were added; an invoice from three years ago cannot be the latest | [C93, C144] | HS4 resolved for invoices; its extension to quick notes and season marks is our reading. |
 | Trip | A trip she plans with dates and planned km, entered into the app; the app shows which deadlines fall during it and after the return | [C24, C39, C147] | HS11 resolved. Only option (a) as worded by the Architect; the exact data of a trip were not discussed. |
-| Visit | Workshop, ASO, testing station or any other mechanic, with jobs; may have no invoice and no cost | [C48, C64, C65, C122] | No |
+| Visit | Workshop, ASO, testing station or any other mechanic, with jobs; may have no invoice and no cost; can be corrected after it was recorded | [C48, C64, C65, C122, C163] | No |
 | Invoice | The document of a visit; carries the odometer reading; identified by invoice number and workshop, possibly also the date | [C49, C139, C140] | HS7 resolved. An invoice without a list of jobs is parked (HS18). |
 | Cost of the motorcycle | Workshop service, fuel, insurance, roadworthiness test, accessories, riding gear, cleaning, garage, tolls | [C23, C143] | HS14 resolved: in the yearly overview everything that is a visit counts as workshop service, including ASO installation and the roadworthiness test [C143]; this differs from the separate categories listed in C23. |
 
@@ -137,13 +142,15 @@ Status: draft. HS1, HS2, HS3, HS4, HS5, HS6, HS7, HS11, HS12, HS14 and HS15 answ
 | HS9 | Narrowed. A booking does not clear any item; items are cleared only by the invoice of the visit, because the planned job may not happen (e.g. the mechanic lacks the part) [C137, C138]. Still open (not asked): what happens to a booking that is cancelled or moved. | [C39, C62, C137, C138] | No question for now. | Decides when "book a visit" reminders restart. |
 | HS10 | Symptom noticed while riding is a deadline trigger, but no command or follow-up exists. | [C32, C43] | When you notice a symptom, do you want to record it, and should it lead to anything (a check, an agreement)? | May add an event and a policy, or stay outside the model. |
 | HS11 | **Answered** (see section 8). Trip plans drove her planning, but no requirement covered them. Answer: she wants to enter the plan (dates, planned km) and see which deadlines fall during the trip and after the return [C147]. | [C24, C39, C53, C57, C147] | Asked: should a planned trip be something you record? Answer: yes (option (a) as worded by the Architect). | Adds a concept (trip) and a flow; also an input for km-based reminders (PRD Q2). |
-| HS12 | **Answered** (see section 8). The list of items and who defines it were not stated. | [C4, C83, C84, C80, C133, C134] | Asked: where does the item list come from? Answer: she uploads the manual and the invoices since 2022, the tool generates the list, and she can extend it. | Decides where items and rules come from. |
+| HS12 | **Answered** (see section 8). The list of items and who defines it were not stated. | [C4, C83, C84, C80, C133, C134, C159, C160, C162] | Asked: where does the item list come from? Answer: she uploads the manual and the invoices since 2022, the tool generates the list, and she can extend it. Refined later: she confirms the list from the manual once, which also adopts its rules, and items from invoices are suggestions she confirms. | Decides where items and rules come from. |
 | HS13 | **Parked** (narrowed). Rules change over time (48,000 km switch, test interval 2 years to 1 year). The ordinary case is clear: the next due point is the last time done plus the interval of the rule in force [C135]. Parked: what happens to the due point when a rule changes between two jobs. | [C19, C79, C82, C135] | No question for now. | Would decide whether rules have a history. |
 | HS14 | **Answered** (see section 8). Cost categories overlapped: ASO accessory installation and the roadworthiness test are visits with a cost, but also separate cost categories. Answer: everything that is a visit counts as workshop service in the yearly overview [C143]. | [C20, C23, C65, C99, C143] | Asked: how should an ASO installation and the roadworthiness test be counted in the yearly overview? Answer: as workshop service, like any visit. | Avoids counting costs twice in the yearly overview. |
 | HS15 | **Answered** (see section 8). Deferral was described as one case, "not with everything" [C116]. Answer: any item may be deferred and the app must not block her [C126]; the "rule date passed" mark stays until the job is done, also through winter storage [C129]. | [C113, C114, C116, C126, C129, C108, C109] | Asked: which items may be deferred, and how long does the mark stay? Answered as above. | The app does not need to know that the motorcycle is stored for this mark. |
 | HS16 | **Parked by the expert.** She comes to the workshop for "topping up fluids" [C124], but invoices usually say "replacement", not "topping up" [C119]; she has not met topping up of coolant and wants the case handled if it appears [C131]. The PRD job kinds have no topping up. | [C119, C124, C88, C130, C131] | No question for now. Revisit if the case appears. | Would decide whether a new kind of job exists and which "last done" it changes. |
 | HS17 | Narrowed. The odometer reminder (P20) depends on the season: shorter in the season, none in winter [C136]. Still open: the number of days in the season. | [C71, C132, C136] | No question for now; the number can be tried out by the team. | Decides when "km left" stops being reliable and when the reminder fires. |
 | HS18 | **Parked by the expert.** An invoice may list no jobs, only "motorcycle service"; then she would ask the mechanic to dictate the jobs and costs and enter them by hand. She calls it an edge case: her mechanic itemises everything. | [C141, C142] | No question for now. | Would decide how jobs and costs are entered for a visit that has an invoice without a list of jobs. |
+| HS19 | Open. The jobs of a recorded visit may fail to reach the deadline calculation (the command "Record jobs done" from History to Motorcycle state, see docs/domain/context-map.md, is lost). The history then shows the job while the current state still shows the item as due: the safe side, but the two disagree. The accepted delay of a few minutes [C153] does not cover a lost command. | [C153, C161] | No question to the expert: a technical matter, to be settled by the team during the build [C161]. | "When was it last done" and "what is due" could disagree. |
+| HS20 | Open. A corrected visit (38) must reach the deadline calculation so that every item it touches is recalculated, including the item reset by mistake (P24). How History passes the correction to Motorcycle state (see docs/domain/context-map.md) is not decided. | [C163] | No question to the expert: a technical matter, to be settled by the team during the build (marked technical by the expert, like HS19). | Until the correction arrives, an item reset by mistake keeps looking current (D1). |
 
 ## 6. Hypotheses
 
@@ -159,7 +166,7 @@ Status: draft. HS1, HS2, HS3, HS4, HS5, HS6, HS7, HS11, HS12, HS14 and HS15 answ
 
 Observations only, no decisions.
 
-- Pivotal events: "Invoice data confirmed" (data becomes history and clears the items on it), "Service visit recorded" (history changes the due points), "Season started" (agreements become active), "Owner's manual uploaded" (items and manufacturer rules appear), "Trip planned" (due points are looked at against the plan).
+- Pivotal events: "Invoice data confirmed" (data becomes history and clears the items on it), "Service visit recorded" (history changes the due points; it can be changed later only through "Service visit corrected"), "Season started" (agreements become active), "Owner's manual uploaded" (items and manufacturer rules appear as a list under review), "Item list confirmed" (the manual's items and rules start to count at once), "Trip planned" (due points are looked at against the plan).
 - Change of language:
   - manual, invoices, prices, totals and photos (bringing in the documents);
   - items, rules, due points and agreements (deadlines);
@@ -174,6 +181,9 @@ Observations only, no decisions.
   - R7 says "distance, time, or both" but has no criterion for which wins; the expert chose "whichever comes first" (C128) without naming the item, and Q7 (the manual's footnote) is still open.
   - The PRD job kinds (R4) have no "topping up"; this matches the expert's current view that only replacement occurs (C131).
   - The PRD has no requirement to upload the owner's manual and to create the item list from it and from the invoices (C133, C134); R6 and R7 do not cover it.
+  - The PRD has no requirement for reviewing and confirming the item list from the manual before its rules count (C160), and R6 does not cover matching invoice lines to items during review, with items from invoices only suggested (C158, C159).
+  - R7 says the rider chooses for each item which rule applies; according to the expert, confirming the item list from the manual adopts its rules and due points count at once, and she chooses a rule only when she wants a different one (C162).
+  - The PRD has no requirement for correcting a visit after it has been recorded: R6 allows corrections only before confirmation (AC6.3), and nothing says that due points are then recalculated, also for an item reset by mistake (C163).
   - The PRD has no reminder to note the odometer reading (C132); R11 only shows what is overdue after noting it, and R12 and R13 are about visits. The reminder depends on the season state (C136), which exists only in R17 (priority Could).
   - R6 assumes that the invoice lists the jobs; an invoice without a list is not covered (C141, parked).
   - R12, AC12.3 (reminders stop when the visit is marked as booked) is consistent with the expert's answer, as it concerns reminders only; the items stay due until the invoice arrives (C137, C138).
@@ -206,3 +216,10 @@ Observations only, no decisions.
 | HS4 (which reading counts) | The reading with the newest date is the latest known one; an invoice from three years ago cannot be the latest. The extension to quick notes and season marks is our reading. | C144 | HS4 marked answered; P13 rewritten; HY2 confirmed in a changed form; new glossary row "Latest known odometer reading"; PRD note on R9 in section 7. |
 | HS6 (second part) | The big inspection is a normal workshop visit after the season to prepare the motorcycle for winter; how an agreement "at the big inspection" gets its date: not answered, too detailed. | C145, C146 | HS6 marked answered; glossary rows "Inspection" and "Agreement with the mechanic"; P15 rewritten as the rider's habit; HY4 confirmed as her habit; event 25 evidence extended. |
 | HS11 | She wants to enter a trip plan (dates and planned km) and see which deadlines fall during the trip and after the return. Option (a) as worded by the Architect. | C147 | HS11 marked answered; event 22 extended; P12 note and new P22; new glossary row "Trip"; PRD gap in section 7. |
+| Item matching (model design, ADR 0001) | Each invoice line is matched to an item while she reviews the invoice; she fills everything in at once, not on the road (option S2 as worded by the Architect). | C158 | New event 36; P19 rewritten; events 6 and 33 changed; glossary row "Item"; PRD gap in section 7. |
+| HS12 (follow-up, model design) | From invoices the tool only suggests items, which she confirms. | C159 | P19, event 33, HS12 and glossary row "Item". |
+| HS12 (follow-up, model design) | She reviews and confirms the list generated from the manual once, before its rules start to count for due points. | C160 | Event 33 and P18 changed; new event 37 and P23; HS12, glossary row "Item"; pivotal events and PRD gap in section 7. |
+| HS19 | Raised during model design: the command "Record jobs done" may be lost; a technical matter, to be settled during the build. | C161 | New HS19, open. |
+| HS12 (follow-up, model design) | Confirming the item list from the manual also adopts its rules; due points count at once; choosing a rule (14) is only for a rule other than the manual's. | C162 | Event 37, P23 and event 14 changed; HS12 and glossary row "Rule"; PRD gap about R7 in section 7. |
+| Visit correction (model design) | She wants to correct a confirmed visit, e.g. a wrongly matched item; the due point is then recalculated, also for the item reset by mistake. How History passes the correction on is a technical hot spot. | C163 | New event 38 and P24; new HS20, open; glossary row "Visit"; pivotal events and PRD gap in section 7. |
+| Review of the manual's list (model design) | She confirms that the review of the item list from the manual belongs to Document intake. | C164 | No change in this file (a model boundary; see docs/domain/context-map.md). |
