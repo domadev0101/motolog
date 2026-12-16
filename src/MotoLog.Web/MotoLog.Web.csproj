@@ -4,4 +4,11 @@
     <RootNamespace>MotoLog.Web</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\MotoLog.Modules.MotorcycleState\MotoLog.Modules.MotorcycleState.csproj" />
+    <ProjectReference Include="..\MotoLog.Modules.DocumentIntake\MotoLog.Modules.DocumentIntake.csproj" />
+    <ProjectReference Include="..\MotoLog.Modules.History\MotoLog.Modules.History.csproj" />
+    <ProjectReference Include="..\MotoLog.Modules.Reminders\MotoLog.Modules.Reminders.csproj" />
+  </ItemGroup>
+
 </Project>

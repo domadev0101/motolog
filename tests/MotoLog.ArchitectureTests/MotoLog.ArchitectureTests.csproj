@@ -14,6 +14,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\MotoLog.Web\MotoLog.Web.csproj" />
+    <ProjectReference Include="..\..\src\MotoLog.Modules.MotorcycleState\MotoLog.Modules.MotorcycleState.csproj" />
+    <ProjectReference Include="..\..\src\MotoLog.Modules.DocumentIntake\MotoLog.Modules.DocumentIntake.csproj" />
+    <ProjectReference Include="..\..\src\MotoLog.Modules.History\MotoLog.Modules.History.csproj" />
+    <ProjectReference Include="..\..\src\MotoLog.Modules.Reminders\MotoLog.Modules.Reminders.csproj" />
   </ItemGroup>
 
 </Project>

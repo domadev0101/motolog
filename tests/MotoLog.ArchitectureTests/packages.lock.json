@@ -177,8 +177,37 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
-      "motolog.web": {
+      "motolog.modules.documentintake": {
+        "type": "Project",
+        "dependencies": {
+          "MotoLog.Modules.History": "[1.0.0, )",
+          "MotoLog.Modules.MotorcycleState": "[1.0.0, )"
+        }
+      },
+      "motolog.modules.history": {
+        "type": "Project",
+        "dependencies": {
+          "MotoLog.Modules.MotorcycleState": "[1.0.0, )"
+        }
+      },
+      "motolog.modules.motorcyclestate": {
         "type": "Project"
+      },
+      "motolog.modules.reminders": {
+        "type": "Project",
+        "dependencies": {
+          "MotoLog.Modules.History": "[1.0.0, )",
+          "MotoLog.Modules.MotorcycleState": "[1.0.0, )"
+        }
+      },
+      "motolog.web": {
+        "type": "Project",
+        "dependencies": {
+          "MotoLog.Modules.DocumentIntake": "[1.0.0, )",
+          "MotoLog.Modules.History": "[1.0.0, )",
+          "MotoLog.Modules.MotorcycleState": "[1.0.0, )",
+          "MotoLog.Modules.Reminders": "[1.0.0, )"
+        }
       }
     }
   }

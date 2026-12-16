@@ -6,6 +6,10 @@
     <File Path="global.json" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/MotoLog.Modules.DocumentIntake/MotoLog.Modules.DocumentIntake.csproj" />
+    <Project Path="src/MotoLog.Modules.History/MotoLog.Modules.History.csproj" />
+    <Project Path="src/MotoLog.Modules.MotorcycleState/MotoLog.Modules.MotorcycleState.csproj" />
+    <Project Path="src/MotoLog.Modules.Reminders/MotoLog.Modules.Reminders.csproj" />
     <Project Path="src/MotoLog.Web/MotoLog.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
