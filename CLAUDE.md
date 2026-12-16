@@ -7,7 +7,7 @@ A motorcycle service log. Blazor Web App on .NET 10, Interactive Server render m
 - `src/MotoLog.Web`: the Blazor Web App (UI components live under `Components/`).
 - `tests/MotoLog.Web.Tests`: component tests (xUnit v3 + bUnit).
 - `tests/MotoLog.ArchitectureTests`: architecture rules (xUnit v3 + ArchUnitNET).
-- Domain modules do not exist yet; they come after the domain model is designed.
+- `src/MotoLog.Modules.{MotorcycleState,DocumentIntake,History,Reminders}`: domain module skeletons (one public type in `Contracts`, one internal type each; no features yet).
 
 ## Commands
 
@@ -51,6 +51,16 @@ When domain modules arrive, extend the rules next to `WebStructureRules`:
 - rules that a module may depend on another module only through its contract namespace.
 
 Keep every rule positive on the current code (it must match real types) so it cannot pass vacuously.
+
+## Module rules
+
+The rules AR1 to AR9 and invariants INV1 to INV9 are in [docs/domain/model-rules.md](docs/domain/model-rules.md); do not copy them here. Tests for AR1 to AR5 and AR7 to AR9 are in `tests/MotoLog.ArchitectureTests` (`ModuleBoundaryRules`, `ProjectReferenceRules`, `ModuleLoadingRules`); AR6 and the invariants are written together with the feature.
+
+- Allowed dependencies (section 4): DocumentIntake -> MotorcycleState, History; History -> MotorcycleState; Reminders -> MotorcycleState, History; Web -> all four, contracts only. MotorcycleState depends on nothing. Everything else is forbidden.
+- The one table is `ModuleTable.cs`; forbidden directions are computed from it. A new module needs a table row, a project reference only where the table allows it, and a line in `ArchitectureFixture`; add the dependency to section 4 first (the expert decides).
+- Neither the rules nor their tests are changed to make a build pass; a rule that looks wrong is a question for the expert.
+- AR3 does not use `Slices()`: its pattern never joins a module's root namespace and its `Contracts` namespace, so a real cycle stayed unseen. It is checked on the module graph built from type dependencies.
+- Sandbox: add `-m:1` to `dotnet restore`, `build` and `test` (parallel MSBuild nodes fail there without a message). After changing a `ProjectReference`, run `dotnet restore <project> --force-evaluate` for every project; plain restore leaves stale lock files.
 
 ## Rules for working in this repo
 

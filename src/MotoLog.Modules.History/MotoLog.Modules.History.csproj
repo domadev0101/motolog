@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>MotoLog.Modules.History</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MotoLog.Modules.MotorcycleState\MotoLog.Modules.MotorcycleState.csproj" />
+  </ItemGroup>
+
+</Project>

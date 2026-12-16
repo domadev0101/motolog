@@ -7,6 +7,29 @@
         "requested": "[10.0.16, )",
         "resolved": "10.0.16",
         "contentHash": "DPMkjlJejSekXu0ytgotw4WJIEY4hfBAoFuj/sGHTRCEKLwAs/vLKx0KXyP7Id4f2Bek7hbOmdzDgyNiEQbR2A=="
+      },
+      "motolog.modules.documentintake": {
+        "type": "Project",
+        "dependencies": {
+          "MotoLog.Modules.History": "[1.0.0, )",
+          "MotoLog.Modules.MotorcycleState": "[1.0.0, )"
+        }
+      },
+      "motolog.modules.history": {
+        "type": "Project",
+        "dependencies": {
+          "MotoLog.Modules.MotorcycleState": "[1.0.0, )"
+        }
+      },
+      "motolog.modules.motorcyclestate": {
+        "type": "Project"
+      },
+      "motolog.modules.reminders": {
+        "type": "Project",
+        "dependencies": {
+          "MotoLog.Modules.History": "[1.0.0, )",
+          "MotoLog.Modules.MotorcycleState": "[1.0.0, )"
+        }
       }
     }
   }

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>MotoLog.Modules.MotorcycleState</RootNamespace>
+  </PropertyGroup>
+
+</Project>
