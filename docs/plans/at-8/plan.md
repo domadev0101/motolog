@@ -1,6 +1,6 @@
 # Plan: AT-8, Foundation: Recorded data survives a restart
 
-Status: Proposed, 2026-12-22 (corrected after review round 1)
+Status: Accepted, 2026-12-22 (corrected after review rounds 1 and 2)
 
 - Research: [research.md](research.md). Review: [review.md](review.md)
 - Decision records: [ADR 0001](../../adr/0001-model-boundaries.md), [ADR 0002](../../adr/0002-work-without-coverage.md)
@@ -18,14 +18,14 @@ A fake item (MotorcycleState) and a fake visit with jobs (History) are read back
 | Place of the storage code | Inside each module, in a hidden `Storage` folder, with an architecture test that keeps EF Core out of the rest of the module | No change to the accepted module rules | expert |
 | Sample record | A small real item; a small real visit with at least one job; fake values; no field that is not needed here | Proves storage on data AT-1 needs | expert |
 | Where a failed save is visible | A trial page, in Development only, removed in AT-1 | The expert can see the failure and check the restart herself | expert |
-| Data cannot be opened at start | The app starts; the page says so, with the reason, and shows no lists and no save button | Missing access must not look like an empty database | expert |
+| Data cannot be opened at start, or read later | The app starts and keeps running; the page says so, with the reason, and shows no lists and no save button | Missing access must not look like an empty database | expert |
 | Item saved, visit not | Two separate messages; the item stays | Saving both together belongs to AT-3 | expert |
 | AT-3 | Not decided here. Contracts pass no transaction now. The trial proves only what the database can do; saving both modules together while keeping AR4 stays unproven until AT-3 | Nothing is built before the decision that needs it | expert |
 | Order of issues | AT-8, then AT-9, then AT-1 | The browser trial comes before more tables | expert |
 | Creating migrations | `dotnet-ef` may generate migration files, and only those; the result is reviewed in the diff before the commit; the exception goes into `CLAUDE.md` in phase 2, which needs it first | Writing migrations by hand makes a mismatch between code and tables easier | expert |
 | Database file | One file; own tables, table prefix and migration history table per module; connection pooling off | One file allows one shared transaction; own tables keep AR4; without pooling a file problem shows at once | plan |
 | Fields | Item: identifier, name. Visit: identifier, date, odometer reading, jobs. Job: item identifier, kind (replacement or check) | The smallest set for the expert's choice; R4 needs one or more jobs | plan |
-| Results | Each module has its own result types in `Contracts`: saved or not saved, ready or not ready, with a reason | Web can show a failure without knowing EF Core (AR8) | plan |
+| Results | Each module has its own result types in `Contracts`: saved or not saved, read or not read, ready or not ready, with a reason | Web can show a failure without knowing EF Core (AR8) | plan |
 | Data location | Setting `Storage:DataDirectory`; default: a `MotoLog` folder in the user's local application data; a folder inside the repository is refused | Outside the repository without any setup | plan |
 
 Type names below are proposals; behaviour and placement are binding.
@@ -73,14 +73,15 @@ Steps:
 2. Add the item, its contract and its storage. The contract shows no EF Core type.
 3. Write the exception in `CLAUDE.md`, then create the first migration with `dotnet-ef`. With the editor, make the generated classes internal (AR4) and give them file-scoped namespaces (`.editorconfig` makes this a build error).
 4. Start-up creates or updates the module's own tables and checks that the file can be written. It has a time limit. Any failure gives "not ready" with a reason and a log entry; the file is never deleted or replaced.
-5. A storage error during a save becomes "not saved" with a reason and is logged; it is never reported as saved.
+5. A storage error during a save becomes "not saved" with a reason and is logged; it is never reported as saved. A storage error while reading the list becomes "not read" with a reason and is logged; it is never returned as an empty list.
 6. Test on a temporary file: save, dispose everything, build everything again on the same file, read.
-7. Test real failures: a file without write permission, a file that is not a database, and a migration lock left by an interrupted update. How the chosen EF Core version stores that lock: to check here.
+7. Test real failures: a file without write permission, a file that is not a database, a file damaged after a successful start, and a migration lock left by an interrupted update. How the chosen EF Core version stores that lock: to check here.
 
 Gate:
 - Guard seen red on a real violation: temporarily add a field of the EF Core context type to `Item.cs`, outside `Storage`; `StorageRules` fails and names that type. Remove the field; it passes. Put the failure text in the pull request.
 - `Item_SavedThenReopened_IsUnchanged` passes: same identifier and name.
 - `Item_WhenFileIsReadOnly_IsNotSaved` passes: "not saved", and the item is not in the list. After write permission is restored, the next save works (Q1). If it does not, use an SQLite journal mode without the `-wal` and `-shm` files. Run it as a normal user; root ignores the permission.
+- `Item_WhenFileIsDamagedAfterStart_IsNotRead` passes: "not read" with a reason. Seen red first: return an empty list on a read error.
 - `Startup_WhenFileIsReadOnly_IsNotReady`, `Startup_WhenFileIsNotADatabase_IsNotReady` (the file is unchanged) and `Startup_WhenMigrationLockIsLeft_IsNotReady` (the start ends within the time limit, Q2) pass.
 - The diff is reviewed before the commit: `dotnet-ef` created or changed only migration files in the module's `Storage` folder, and they create only the module's own tables.
 - All AR tests pass without any change to them. Full check passes.
@@ -100,14 +101,14 @@ Steps:
 1. Add the visit and its jobs. A visit without a job is refused (R4).
 2. Store the visit and its jobs as one whole. The item is only an identifier: no database relation to a MotorcycleState table.
 3. Create the migration as in phase 2, with the same review of the diff before the commit.
-4. Repeat the restart, start-up and read-only tests of phase 2 with a visit of two jobs. Add a test where writing the second job fails.
+4. Repeat the restart, start-up, read-only and damaged-file tests of phase 2 with a visit of two jobs. Add a test where writing the second job fails.
 5. Test ownership in two ways: every table a module maps has its own prefix; and all contract operations of a module work on a file that holds only that module's tables.
 6. Move the shared save trial to the real storage of both modules. It uses their internals, so it says nothing about AR4 in production; a comment in the test says so.
 
 Gate:
 - `Visit_SavedThenReopened_IsUnchanged` passes: date, odometer reading and both jobs are equal.
 - `Visit_WhenSecondJobFails_StoresNothing` passes: no visit and no job is stored. Seen red first: save the visit and the jobs separately; the visit stays.
-- `Visit_WhenFileIsReadOnly_IsNotSaved` and the start-up tests for History pass.
+- `Visit_WhenFileIsReadOnly_IsNotSaved` and the start-up tests for History pass. `Visit_WhenFileIsDamagedAfterStart_IsNotRead` passes, seen red first as in phase 2.
 - Ownership, both tests seen red first. Temporarily map a History type to a MotorcycleState table: `Module_MapsOnlyItsOwnTables` fails and names it. Temporarily read a MotorcycleState table in a History operation: `Module_WorksWithOnlyItsOwnTables` fails because the table is missing. Undo both; they pass.
 - `BothSaves_WhenSecondFails_StoreNothing` passes on the real storage of both modules. The diff of the migration is reviewed. Full check passes.
 
@@ -126,11 +127,12 @@ Steps:
 1. Settle the data location, register the modules, keep the result of the start-up for the page.
 2. Build the page: the full path of the database file; one button saves a fake item and then a fake visit for it; one message for each, "saved" or "not saved" with the reason; two lists read from the database after every save.
 3. If the item is not saved, the visit is not tried and the page says so. If only the visit fails, the item stays in the list.
-4. If the location or a module is not ready, the page shows only "The data cannot be opened" and the reason: no lists, no button.
+4. If the location or a module is not ready, the page shows only "The data cannot be opened" and the reason: no lists, no button. If either list is not read later, it shows the same instead of both lists and the button; the messages about the last save stay.
 5. Outside Development the page answers "not found" and offers no save. The page says "Trial page, removed in AT-1".
 
 Gate, automatic (page tests use fake contracts):
 - `StorageCheck_WhenSaveFails_ShowsNotSavedAndNoRecord` passes. Seen red first: make the page always show "saved".
+- `StorageCheck_WhenListIsNotRead_ShowsCannotBeOpenedAndNoLists` passes. Seen red first: make the page show an empty list.
 - `StorageCheck_WhenOnlyVisitFails_ShowsItemSavedAndVisitNotSaved`, `StorageCheck_WhenNotReady_ShowsNoListsAndNoButton` and `StorageCheck_OutsideDevelopment_IsNotFound` pass.
 - `DefaultLocation_IsOutsideTheRepository` and `Location_InsideTheRepository_IsRefused` (full and relative path) pass. Full check passes.
 
@@ -188,9 +190,9 @@ None. Done in Linear on 2026-12-22: AT-9 waits for AT-8, AT-1 waits for AT-9, an
 | F1 | changed | Phase 3, step 4 and gate: `Visit_WhenSecondJobFails_StoresNothing`, seen red with separate saves |
 | F2 | changed | Phase 4: a folder inside the repository is refused; the page shows the path; by hand, steps 3, 5 and 7 |
 | F3 | changed, by the expert's decision | Decisions (AT-3), phase 3 step 6, risk 1: unproven until AT-3; no transaction through contracts now |
-| F4 | changed | Phase 1: the test project references Design; the tool is checked separately |
-| F5 | changed | Phase 3, gate: both ownership tests are seen red |
+| F4, F5 | changed | F4: phase 1, the test project references Design and the tool is checked separately. F5: phase 3, gate, both ownership tests are seen red |
 | F6 | changed | Question dropped: AT-1 has the criterion. The removal of the trial page is now in AT-1 too (checked in Linear) |
+| F7 | changed | Decisions (start or read later, Results); phase 2, steps 5 and 7 and gate; phase 3, step 4 and gate; phase 4, step 4 and gate: both modules and the page, all seen red first |
 | E1 | changed | Decisions; phase 2, step 4 and start-up tests; phase 4, step 4 and by hand, step 6 |
 | E2 | changed | Phases, "Pull request": a draft after phase 1, one push per phase |
 | E3 | changed | Decisions; phase 4, step 3 and `StorageCheck_WhenOnlyVisitFails_ShowsItemSavedAndVisitNotSaved` |

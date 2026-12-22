@@ -63,3 +63,33 @@
 - The four acceptance criteria are word for word as in AT-8.
 - Architecture tests, `Program.cs`, packages and CI match what the research and the plan say about them.
 - No new dependency between modules, and no change to existing tests or CI, is planned.
+
+---
+
+# Round 2 (last), 2026-12-22
+
+Line numbers below refer to the corrected plan.
+
+## Verdict
+
+**Ready after changes.** One gap is left: a failed read after start-up.
+
+## Closed
+
+- F1, F2, F4, F5: closed in the changed places of the plan.
+- F3: closed by the expert's decision; the shared save within AR4 stays unproven until AT-3.
+- F6: closed; AT-1 has both criteria and waits for AT-8 and AT-9, and AT-9 waits for AT-8.
+- E2, E3 (from outside this report): closed. E1: closed for start-up, the rest is F7.
+
+## New finding
+
+### F7 (major): a failed read after start-up is not handled
+
+- Wrong: the plan covers a failure at start-up (`plan.md:75`, `:129`) and during a save (`:76`), not during a read of the lists. The result types are only saved or not saved, ready or not ready (`:28`).
+- Evidence: the expert decided that missing access must not look like an empty database (`plan.md:21`). The lists are read after every save (`:127`).
+- Breaks: an implementation that returns an empty list on a read error, or lets the page crash, passes every gate (`plan.md:80-86`, `:132-135`).
+- Settles it: a list can answer "not read" with a reason, and the page then shows "The data cannot be opened" instead of the lists. A module test on a file damaged after start-up and a page test, both seen red first.
+
+## Decision for the expert
+
+F7: add it to the plan now (recommended, because AT-1 builds on these contracts) or move it to AT-1 knowingly. There is no third round.
