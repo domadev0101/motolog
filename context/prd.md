@@ -1,9 +1,9 @@
 # PRD: MotoLog, a motorcycle service log
 
-Status: reviewed by expert
-Source: context/interview.md
+Status: reviewed by expert; updated 2026-12-22 with the expert's answers from Event Storming, model design and model rules
+Source: context/interview.md; docs/domain/corpus.md (C numbers); decisions marked "expert, 2026-12-22" were given in the PRD update session and are not yet in the corpus.
 
-All dates, odometer readings and amounts in the acceptance criteria are fake sample values chosen for illustration. Where a criterion uses a number from the interview (e.g. 6,000 km, 2 years, 3 weeks) the source is given in the requirement.
+All dates, odometer readings, invoice numbers and amounts in the acceptance criteria are fake sample values chosen for illustration. Where a criterion uses a number from the interview (e.g. 6,000 km, 2 years, 3 weeks) the source is given in the requirement.
 
 ## 1. Problem
 
@@ -22,19 +22,24 @@ The rider keeps her motorcycle's service history on a handwritten sheet copied f
 | Annually | One year after the item was last actually done. Checked in October means next due in October, even if the season starts in April. |
 | Check, clean, adjust, lubricate or replace if necessary | The action the manual gives for many items (e.g. fuel line, coolant). The deadline is for an inspection; replacement only if needed. |
 | Item | A part, fluid or task the history and deadlines refer to (e.g. engine oil, brake fluid, coolant, brake pads, tyres, fuel line, roadworthiness test). |
-| Rule | How an item's next due point is found: a distance interval, a time interval, or both, counted from the last time the item was done, with a source (manufacturer, own rule, mechanic, law). One item can have an inspection rule and a separate replacement rule. |
+| Item list | The items the app knows. Created from the manual's schedule table and confirmed by the rider once (R19); she can extend it; items from invoices are only suggestions she confirms (C133, C134, C159, C160). |
+| Rule | How an item's next due point is found: a distance interval, a time interval, or both (then whichever comes first), counted from the last time the item was done, with a source (manufacturer, own rule, law). One item can have an inspection rule and a separate replacement rule. The manual's rules are adopted when the item list is confirmed. The mechanic's recommendations are not recorded; the mechanic appears only in agreements (C127, C128, C162). |
 | Due point | The target odometer reading and/or date at which an item is next due. |
-| Visit | One occasion on which work was done on the motorcycle (her workshop, ASO, a testing station, any other mechanic), with a date, odometer reading and list of jobs. |
+| No data | Shown for an item with a rule but without a known last replacement or check. Never looks current (C179). |
+| Latest known odometer reading | The reading with the newest date, from any source (invoice, visit recorded by hand, noted reading, season mark), whatever the order of adding; with the same date, the higher reading wins (C144, C171; expert, 2026-12-22). |
+| Visit | One occasion on which work was done on the motorcycle (her workshop, ASO, a testing station, any other mechanic), with a date, odometer reading and list of jobs. Normally created from an invoice; may have no invoice and no cost; can be corrected after it was recorded (C120, C122, C163). |
+| Invoice | The document of a visit; carries the odometer reading; recognised by invoice number and workshop, possibly also the date (C49, C139). |
 | Job | One piece of work in a visit: replacement, check, installation, repair or upgrade of an item. |
 | Check (job) | The item was inspected; result may be "still fine". Not the same as a replacement. |
 | Target odometer reading | The odometer reading at which she must be back for a replacement. |
 | Season | The riding season. Not fixed; depends on the weather. Starts when she marks it. |
-| Big inspection | End-of-season inspection before winter storage, so she can ride out in spring without booking the mechanic first. |
+| Big inspection | End-of-season inspection before winter storage, so she can ride out in spring without booking the mechanic first. A normal workshop visit with more jobs than usual (C145, C146). |
 | Pre-trip / post-trip inspection | Mechanic's check before a long trip (pads, fluids, chain tension) and after it (bolts, wear). |
 | Roadworthiness test | Legal test at a vehicle testing station, not at the mechanic. Now yearly, counted from the last test. |
 | ASO | Authorised dealer service. After the warranty used only for accessory installation. |
-| Agreement with the mechanic | A decision to do or check a job on a different date than its rule says (e.g. bundle with the big inspection, move to the start of the season to spread costs, "come back in two months and we'll check the pads"). Closed once the agreed job is done. |
-| Cost of the motorcycle | Workshop service (labour and parts), fuel, insurance, roadworthiness test, accessories, riding gear and clothing, cleaning and care, garage and parking, road tolls. |
+| Agreement with the mechanic | A decision to do or check a job on a different date than its rule says (e.g. bundle with the big inspection, move to the start of the season to spread costs, "come back in two months and we'll check the pads"). Any item may be deferred. That the rule's due point has passed (the date or the odometer reading, whichever has passed) stays visible until the job is done. Closed once the agreed job is done (C113, C126, C129). |
+| Trip plan | A planned trip with dates and planned km (C147). |
+| Cost of the motorcycle | Workshop service (labour and parts), fuel, insurance, roadworthiness test, accessories, riding gear and clothing, cleaning and care, garage and parking, road tolls. In the yearly overview every visit counts as workshop service (C143). |
 
 ## 4. Requirements
 
@@ -50,11 +55,12 @@ The rider keeps her motorcycle's service history on a handwritten sheet copied f
 
 ### R2. Full history of visits
 - Priority: Must
-- Source: N1, N6, N7; S9
-- Description: The rider can see every recorded visit with its date, odometer reading, place, jobs and cost.
+- Source: N1, N6, N7; S9; C122
+- Description: The rider can see every recorded visit with its date, odometer reading, place, jobs and cost. A visit may have no cost (C122).
 - Acceptance criteria:
   - AC2.1 Given a visit on 2026-06-02 at 48,900 km at the independent workshop with the job "engine oil replaced" costing 350 PLN, when the rider opens the history, then that visit shows date 2026-06-02, 48,900 km, the independent workshop, "engine oil replaced" and 350 PLN.
   - AC2.2 Given the visit from AC2.1 is the last oil change, when the rider looks up engine oil, then she can see that the last oil change cost 350 PLN.
+  - AC2.3 Given a visit on 2026-07-10 at 50,100 km at the independent workshop with the job "chain tension: check, still fine", without an invoice and without a cost, when the rider opens the history, then that visit shows date 2026-07-10, 50,100 km, the independent workshop and the job, and shows no cost.
 
 ### R3. Search the history
 - Priority: Must
@@ -65,12 +71,14 @@ The rider keeps her motorcycle's service history on a handwritten sheet copied f
 
 ### R4. Record a visit by hand
 - Priority: Should
-- Source: N6; S8
-- Description: Besides visits created from invoices (R6), the rider can record a visit by hand with date, odometer reading, place and one or more jobs, each with an item, a kind (replacement, check, installation, repair, upgrade), an optional result for checks, and a cost.
+- Source: N6; S8; C120, C121, C122, C186
+- Description: A visit is normally created from a confirmed invoice (R6). The rider records a visit by hand only when there is no invoice: a visit without an invoice (e.g. the mechanic checked the chain tension, did nothing, issued no invoice and she paid nothing), or to give the last replacement or check of an item that shows "no data" (R9). A visit recorded by hand has a date, odometer reading, place and one or more jobs, each with an item, a kind (replacement, check, installation, repair, upgrade), an optional result for checks, and an optional cost. What she enters when she does not know the exact date or odometer reading is open (Q10).
 - Acceptance criteria:
   - AC4.1 Given no visits are recorded, when the rider records a visit on 2026-10-15 at 52,300 km at the independent workshop with "brake fluid: replacement" and "brake pads: check, still fine", then the history shows one visit with these two jobs.
   - AC4.2 Given the visit from AC4.1 is recorded, when the rider opens the overview (R1), then brake fluid shows last replaced on 2026-10-15 and brake pads show last checked on 2026-10-15 while their last replacement is unchanged.
   - AC4.3 Given a roadworthiness test on 2026-09-01 at 51,700 km at a testing station costing 100 PLN, when the rider records it, then the history shows it as a visit at a testing station with a cost of 100 PLN.
+  - AC4.4 Given brake fluid has the rule "replacement every 2 years" and shows "no data", when the rider records by hand a visit on 2025-09-20 at 47,000 km with "brake fluid: replacement" and no cost, then brake fluid no longer shows "no data" and its next due point is 2027-09-20.
+  - AC4.5 Given no invoice exists for a visit on 2026-07-10, when the rider records it by hand with "chain tension: check, still fine" and leaves the cost empty, then the visit is recorded without a cost.
 
 ### R5. Keep the invoice with the visit
 - Priority: Must
@@ -81,19 +89,23 @@ The rider keeps her motorcycle's service history on a handwritten sheet copied f
 
 ### R6. Invoice data without retyping
 - Priority: Must
-- Source: N8, N11; S8; migration of the whole past history
-- Description: The rider adds a photo of an invoice and gets its date, odometer reading, list of jobs, prices of the individual items and total without typing them. She reviews the data and can correct or fill it in; nothing is saved until she confirms. The same invoice added twice does not create a second visit. The whole past history will be brought in this way, in any order. Invoices always carry an odometer reading (expert); if one is not read, she fills it in while reviewing.
+- Source: N8, N11; S8; migration of the whole past history; C139, C158, C159, C175, C182
+- Description: The rider adds a photo of an invoice and gets its date, odometer reading, list of jobs, prices of the individual items and total without typing them. She reviews the data and can correct or fill it in; nothing is saved until she confirms. While reviewing she matches each invoice line to an item: the app suggests an item and she confirms or changes it; a line that matches no item gives a suggested new item, which is added to the item list only when she confirms it (C158, C159). The same invoice (same invoice number and workshop, possibly also the date, Q15) does not create a second visit; this is checked when the photo is added and again when she confirms, because two copies can wait for review and the number may have been misread (C175, C182). The whole past history will be brought in this way, in any order. Invoices always carry an odometer reading (expert); if one is not read, she fills it in while reviewing.
 - Acceptance criteria:
   - AC6.1 Given a photo of an invoice dated 2026-06-02 at 48,900 km listing "engine oil" 250 PLN and "oil filter" 100 PLN, total 350 PLN, when the rider adds the photo, then she is shown date 2026-06-02, 48,900 km, the two items with 250 PLN and 100 PLN, and total 350 PLN without having typed any of these values.
   - AC6.2 Given the data from AC6.1 is shown and not yet confirmed, when the rider opens the history, then no visit from 2026-06-02 is in it.
   - AC6.3 Given the data from AC6.1 is shown with the odometer reading 49,800 km, when the rider changes it to 48,900 km and confirms, then the history shows the visit with 48,900 km.
   - AC6.4 Given the invoice from AC6.1 was added and confirmed, when the rider adds a photo of the same invoice again, then the history still contains exactly one visit from that invoice.
   - AC6.5 Given an invoice photo from which no odometer reading was read, when the rider reviews the data, then the odometer reading is shown as empty and she can enter 48,900 km before confirming, after which the visit shows 48,900 km.
+  - AC6.6 Given an invoice under review with the line "DOT 4 fluid replacement" and the item list contains brake fluid and coolant, when the rider matches the line to brake fluid and confirms the invoice, then the visit shows the job "brake fluid: replacement" and the overview (R1) shows brake fluid last replaced on the invoice date.
+  - AC6.7 Given an invoice under review with the line "chain kit" and no item "chain kit" on the item list, when the rider reviews the invoice, then she is offered "chain kit" as a new item, and the item list contains it only after she confirms it.
+  - AC6.8 Given two photos of invoice FV/2026/0612 from the independent workshop are both waiting for review, when the rider confirms the first and then the second, then the second is recognised as the same invoice at confirmation and the history contains exactly one visit from invoice FV/2026/0612.
+  - AC6.9 Given the history contains invoice FV/2026/0612 from the independent workshop and a new photo of it was read as FV/2026/0621, when the rider corrects the number to FV/2026/0612 and confirms, then no second visit is recorded.
 
 ### R7. Deadline rules per item
 - Priority: Must
-- Source: N3; S4, S5, S12, S14, S15
-- Description: For each item the rider chooses which rule applies. A rule has a distance interval, a time interval, or both, is counted from the last time the item was done (wherever it was done), and has a source. One item can have a separate inspection rule and replacement rule.
+- Source: N3; S4, S5, S12, S14, S15; C127, C128, C162
+- Description: When the rider confirms the item list from the manual (R19), the manual's rules are adopted and count at once. She chooses a rule for an item only when she wants a different one (e.g. her own rule, or the law for the roadworthiness test) (C162). A rule has a distance interval, a time interval, or both; with both, the item is due at whichever comes first (C128). It is counted from the last time the item was done (wherever it was done) and has a source (manufacturer, own rule, law). The mechanic's recommendations are not recorded (C127). One item can have a separate inspection rule and replacement rule.
 - Acceptance criteria:
   - AC7.1 Given the own rule "engine oil replacement every 6,000 km" and the last oil change at 50,000 km, when the rider looks at engine oil, then its next due point is 56,000 km.
   - AC7.2 Given the rule "fuel line check annually" (source: manufacturer) and the last check on 2026-10-15, when the rider looks at the fuel line, then its next due point is 2027-10-15.
@@ -102,6 +114,9 @@ The rider keeps her motorcycle's service history on a handwritten sheet copied f
   - AC7.5 Given the rule "fuel line check annually", a check on 2026-04-10 and another check on 2026-10-15, when the rider looks at the fuel line, then its next due point is 2027-10-15, not 2027-04-10.
   - AC7.6 Given coolant has the rules "check annually" and "replacement every 3 years", the last check on 2026-10-15 and the last replacement on 2025-10-10, when the rider looks at coolant, then it shows the next check on 2027-10-15 and the next replacement on 2028-10-10.
   - AC7.7 Given the own rule "engine oil every 6,000 km" and the last oil change at 50,000 km at her workshop, when the rider records an oil change at 54,000 km by another mechanic during a trip, then engine oil's next due point is 60,000 km.
+  - AC7.8 (illustrative values; the expert named no item) Given the air filter has the rule "replacement every 12,000 km or 2 years" and was last replaced on 2025-05-01 at 44,000 km, and the latest known odometer reading is 55,000 km, when the rider opens the current state on 2027-05-10, then the air filter is shown as overdue, although 1,000 km are left by distance.
+  - AC7.9 Given the confirmed item list from the manual has "brake fluid replacement every 2 years", the rider has chosen no rule for brake fluid, and brake fluid was last replaced on 2026-10-15, when she looks at brake fluid, then its next due point is 2028-10-15 with the source manufacturer.
+  - AC7.10 Given the situation from AC7.9, when the rider chooses the own rule "brake fluid replacement every year", then brake fluid's next due point is 2027-10-15.
 
 ### R8. Items judged by the mechanic or by wear, without a deadline
 - Priority: Must
@@ -113,31 +128,41 @@ The rider keeps her motorcycle's service history on a handwritten sheet copied f
 
 ### R9. Current state of the motorcycle
 - Priority: Must
-- Source: N2; S1, S11; success criterion
-- Description: The rider can see, for each item with a rule or an agreement, its next due point and how much is left until then, based on the latest known odometer reading and today's date. Overdue items stand out from the others.
+- Source: N2; S1, S11; success criterion; C144, C148, C171, C179; expert, 2026-12-22
+- Description: The rider can see, for each item with a rule or an agreement, its next due point and how much is left until then, based on the latest known odometer reading and today's date. Overdue items stand out from the others. An item with a rule but without a known last replacement or check shows "no data", separately from the current items, and never looks current, until she gives when it was last done (R6 or R4) (C179). The latest known odometer reading is the one with the newest date from any source: invoices, visits recorded by hand, noted readings (R11) and season marks (R17), whatever the order in which they were added; with the same date, the higher reading wins (C144, C171; expert, 2026-12-22). The current state can be viewed without mobile coverage (C148; expert, 2026-12-22).
 - Acceptance criteria:
   - AC9.1 Given engine oil is due at 56,000 km and the latest odometer reading is 54,500 km, when the rider opens the current state, then engine oil shows target odometer reading 56,000 km and 1,500 km left.
   - AC9.2 Given brake fluid is due on 2028-10-15 and today is 2028-10-01, when the rider opens the current state, then brake fluid shows due date 2028-10-15 and 14 days left.
   - AC9.3 Given engine oil is due at 56,000 km and the latest odometer reading is 56,400 km, when the rider opens the current state, then engine oil shows that it is overdue by 400 km.
   - AC9.4 Given engine oil is overdue and brake fluid is not, when the rider opens the current state, then engine oil is visibly distinguished from brake fluid.
+  - AC9.5 Given brake fluid has the rule "replacement every 2 years" and no replacement or check of brake fluid is recorded, when the rider opens the current state, then brake fluid shows "no data", separately from the current items, and shows no due date and no time left.
+  - AC9.6 Given the reading 54,500 km noted on 2027-03-20, when the rider adds and confirms an invoice dated 2024-05-10 at 41,000 km, then the current state still uses 54,500 km.
+  - AC9.7 Given the reading 54,500 km noted on 2027-03-20 and a visit on 2027-03-20 at 54,620 km, when the rider opens the current state, then it uses 54,620 km.
+  - AC9.8 Given the reading 63,000 km noted on 2027-11-01 and the end of the season marked on 2027-11-05 at 63,200 km, when the rider opens the current state, then it uses 63,200 km.
+  - AC9.9 Given the current state shows engine oil with 1,500 km left and the phone has no mobile coverage, when the rider opens the current state, then she sees engine oil with target odometer reading 56,000 km and 1,500 km left.
 
 ### R10. Agreements with the mechanic set a due point
 - Priority: Must
-- Source: N3; S4, S5, S15
-- Description: The rider can record an agreement that an item will be checked or replaced on a given date (e.g. "come back in two months and we'll check the pads", "pads at the start of the season"). The agreed date then appears as the item's next due point. Once the agreed job is done, the agreement is closed and the item goes back to its rule, or to "judged by the mechanic" if it has none (confirmed by the expert). Until R17 exists, "start of the season" is entered as an approximate date.
+- Source: N3; S4, S5, S15; C113, C126, C129
+- Description: The rider can record an agreement that an item will be checked or replaced on a given date (e.g. "come back in two months and we'll check the pads", "pads at the start of the season"). Any item may be deferred; the app does not block an agreement (C126). The agreed date then appears as the item's next due point, and the app clearly shows that the rule's due point has passed (the date or the odometer reading, whichever has passed), until the job is done, also through winter storage (C113, C129). Once the agreed job is done, the agreement is closed and the item goes back to its rule, or to "judged by the mechanic" if it has none (confirmed by the expert). Until R17 exists, "start of the season" is entered as an approximate date. How an agreement "at the big inspection" gets its date is open (Q14).
 - Acceptance criteria:
   - AC10.1 Given brake pads are judged by the mechanic and the rider records the agreement "check brake pads on 2027-04-01", when she opens the current state, then brake pads show due date 2027-04-01 for a check.
   - AC10.2 Given brake fluid is due on 2026-12-15 by its rule and the replacement was done early during the big inspection on 2026-10-15, when the rider records that visit, then brake fluid's next due point is 2028-10-15.
   - AC10.3 Given the agreement from AC10.1, when the rider records a visit on 2027-04-01 with "brake pads: check, still fine", then the agreement is closed and brake pads show no due point and show that the mechanic judges them.
+  - AC10.4 Given brake fluid is due on 2026-12-15 by its rule and the rider recorded the agreement "replace brake fluid on 2027-04-01", when she opens the current state on 2027-01-10, then brake fluid shows due date 2027-04-01 and also shows that the rule's due date 2026-12-15 has passed.
+  - AC10.5 Given the situation from AC10.4, when the rider records a visit on 2027-04-01 with "brake fluid: replacement", then the agreement is closed, brake fluid no longer shows a passed rule date, and its next due point is 2029-04-01.
+  - AC10.6 Given engine oil is due at 56,000 km by its rule, when the rider records the agreement "replace engine oil on 2027-04-15", then the agreement is recorded without being refused and engine oil shows due date 2027-04-15.
+  - AC10.7 Given engine oil is due at 56,000 km by its rule, the agreement "replace engine oil on 2027-04-15" is recorded and the latest known odometer reading is 56,400 km, when the rider opens the current state on 2027-03-20, then engine oil shows due date 2027-04-15 from the agreement and also shows that the rule's due point 56,000 km has passed by 400 km.
 
 ### R11. Note the odometer reading quickly
-- Priority: Could
-- Source: N9, N11; S10
-- Description: The rider can note the current odometer reading in one fixed place, also during a short loss of mobile coverage. She expects to do this about once a week. After noting it she sees which items are now overdue.
+- Priority: Must (changed from Could; expert, 2026-12-22: without a current reading R9 shows a wrong "km left")
+- Source: N9, N11; S10; C148, C150; expert, 2026-12-22
+- Description: The rider can note the current odometer reading in one fixed place, also during a short loss of mobile coverage. She expects to do this about once a week. After noting it she sees which items are now overdue. Without coverage the current state (R9) is recalculated immediately after noting (C150).
 - Acceptance criteria:
   - AC11.1 Given the latest odometer reading is 54,000 km, when the rider notes 54,500 km on 2027-03-20, then the current state (R9) uses 54,500 km.
-  - AC11.2 Given the phone has no mobile coverage, when the rider notes 54,500 km, then the reading is not lost and appears as the latest reading once coverage returns.
+  - AC11.2 Given the phone has no mobile coverage, when the rider notes 54,500 km, then the reading is not lost and is still the latest reading after coverage returns.
   - AC11.3 Given engine oil is due at 56,000 km and brake fluid is not overdue, when the rider notes 56,400 km, then she is shown that engine oil is overdue, and brake fluid is not in that list.
+  - AC11.4 Given the phone has no mobile coverage, engine oil is due at 56,000 km and the latest reading is 54,000 km, when the rider notes 55,200 km, then the current state immediately shows engine oil with 800 km left, without coverage.
 
 ### R12. "Book a visit" reminder
 - Priority: Could
@@ -167,10 +192,11 @@ The rider keeps her motorcycle's service history on a handwritten sheet copied f
 
 ### R15. Yearly cost overview
 - Priority: Should
-- Source: N7
-- Description: The rider can see how much she spent on the motorcycle in a year, in total and per category, to plan a budget.
+- Source: N7; C143
+- Description: The rider can see how much she spent on the motorcycle in a year, in total and per category, to plan a budget. The cost of every visit counts as workshop service, including accessory installation at ASO and the roadworthiness test at a testing station (C143).
 - Acceptance criteria:
   - AC15.1 Given in 2027 workshop service costs of 350 PLN and 850 PLN and insurance of 800 PLN, when the rider opens the cost overview for 2027, then it shows a total of 2,000 PLN, workshop service 1,200 PLN and insurance 800 PLN.
+  - AC15.2 Given in 2027 a visit at the independent workshop costing 350 PLN, a visit at ASO "heated grips installed" costing 600 PLN and a roadworthiness test at a testing station costing 100 PLN, and no other costs, when the rider opens the cost overview for 2027, then it shows workshop service 1,050 PLN and a total of 1,050 PLN.
 
 ### R16. Printable history
 - Priority: Should
@@ -196,13 +222,64 @@ The rider keeps her motorcycle's service history on a handwritten sheet copied f
 - Acceptance criteria:
   - AC18.1 Given a visit on 2026-10-15, when the rider adds the note "pads OK, remember to check", then the visit shows that note when she opens it later.
 
+### R19. Item list from the owner's manual
+- Priority: Must (expert, 2026-12-22)
+- Source: C133, C134, C160, C162
+- Description: The rider uploads the owner's manual with its periodic maintenance schedule table. The app creates from it a list of items with their rules, without her typing them. The list stays under review until she confirms it once; until then its rules count for no due point. When she confirms it, all its items and the manual's rules count at once (R7). She can extend the list, before and after confirming it.
+- Acceptance criteria:
+  - AC19.1 Given a manual whose schedule table lists engine oil, brake fluid "replacement every 2 years" and coolant "check annually, replacement every 3 years", when the rider uploads it, then she is shown a list under review with these three items and these rules, without having typed them.
+  - AC19.2 Given the list from AC19.1 is not confirmed and a brake fluid replacement on 2026-10-15 is recorded, when the rider opens the current state, then brake fluid shows no due point from the rule "replacement every 2 years".
+  - AC19.3 Given the list from AC19.1 and a brake fluid replacement on 2026-10-15 is recorded, when the rider adds the item "chain" to the list and confirms it, then the item list contains engine oil, brake fluid, coolant and chain, and brake fluid immediately shows the next due point 2028-10-15.
+  - AC19.4 Given the item list is confirmed, when the rider adds the item "heated grips", then the item list contains heated grips.
+
+### R20. Correct a recorded visit
+- Priority: Must (expert, 2026-12-22)
+- Source: C163, C170, C180, C181, C185
+- Description: The rider can correct a visit after it has been recorded, e.g. a job matched to the wrong item or a wrong odometer reading. For every item the correction touches, including an item reset by mistake, the due points are computed again from the last remaining replacement and the last remaining check; with none left the item shows "no data" (R9). An agreement closed by this visit opens again when the visit no longer holds the agreed job, that is a job for the same item of the same kind (replacement or check); that the visit still exists or holds another job for this item is not enough to keep it closed (C180, C185). A corrected odometer reading replaces the visit's old reading, which stops counting (C181). A correction must never be lost silently (C170).
+- Acceptance criteria:
+  - AC20.1 Given brake fluid was last replaced on 2024-10-10 and coolant on 2025-10-10, and a visit on 2026-10-15 holds a replacement wrongly matched to coolant instead of brake fluid, when the rider corrects the job to brake fluid, then brake fluid shows last replaced on 2026-10-15 with next due point 2028-10-15, and coolant shows last replaced on 2025-10-10 with next replacement on 2028-10-10.
+  - AC20.2 Given the only recorded replacement or check of brake fluid is a job in a visit on 2026-10-15, and brake fluid has the rule "replacement every 2 years", when the rider corrects that job to another item, then brake fluid shows "no data".
+  - AC20.3 Given the agreement "replace brake pads on 2027-04-01" was closed by a visit on 2027-04-01 with a job wrongly matched to "brake pads: replacement", when the rider corrects the visit so that it holds no brake pads replacement, then the agreement is open again and brake pads show due date 2027-04-01.
+  - AC20.4 Given the agreement "replace brake fluid on 2027-04-01" was closed by a visit on 2027-04-01 holding "brake fluid: replacement" and "brake fluid: check, still fine", when the rider removes the replacement from the visit and keeps the check, then the agreement is open again.
+  - AC20.5 Given a visit on 2027-05-10 recorded at 58,000 km is the latest known reading and engine oil is due at 56,000 km, when the rider corrects the visit's reading to 55,800 km, then the current state uses 55,800 km, no longer uses 58,000 km, and engine oil shows 200 km left.
+
+### R21. Reminder to note the odometer reading
+- Priority: Could (expert, 2026-12-22)
+- Source: C132, C136
+- Description: In the season, when the latest noted odometer reading is older than a set number of days, the rider is reminded to note it. There is no such reminder outside the season (winter). The number of days is open (Q9); 7 days below is an illustration. The same reminder is sent at most once a day (R12, AC12.4). Depends on R17 for the season.
+- Acceptance criteria:
+  - AC21.1 (illustration: 7 days) Given the season started on 2027-03-28 and the latest reading was noted on 2027-04-01, when it is 2027-04-09 and no newer reading exists, then the rider receives a reminder to note the odometer reading.
+  - AC21.2 Given the season ended on 2027-11-05 and has not started again, when it is 2028-01-15 and the latest reading is from 2027-11-05, then the rider receives no reminder to note the odometer reading.
+  - AC21.3 Given the reminder from AC21.1 was sent on 2027-04-09, when the rest of 2027-04-09 passes without a new reading, then no second reminder to note the odometer reading is sent that day.
+
+### R22. Correct or delete a noted odometer reading
+- Priority: Should (expert, 2026-12-22)
+- Source: C150, C168
+- Description: The rider can correct or delete a noted odometer reading, also without mobile coverage; the current state is recalculated at once. When a reading is lower than a reading with an earlier date, the app asks her to confirm it but does not block it. The comparison goes by the date of the reading, not by the order of entry, so old invoices raise no question.
+- Acceptance criteria:
+  - AC22.1 Given the rider noted 65,400 km on 2027-04-10 instead of 56,400 km and engine oil due at 56,000 km shows overdue by 9,400 km, when she corrects the reading to 56,400 km, then engine oil immediately shows overdue by 400 km.
+  - AC22.2 Given the phone has no mobile coverage, the reading 55,800 km was noted on 2027-04-03 and 56,400 km on 2027-04-10, and engine oil is due at 56,000 km, when the rider deletes the reading of 2027-04-10, then the current state immediately uses 55,800 km and shows engine oil with 200 km left.
+  - AC22.3 Given the reading 56,000 km dated 2027-04-03, when the rider notes 55,000 km dated 2027-04-10, then she is asked to confirm the reading, and after confirming it the reading is recorded.
+  - AC22.4 Given the reading 56,000 km dated 2027-04-03, when the rider adds and confirms an invoice dated 2024-05-10 at 41,000 km, then she is not asked to confirm its reading.
+
+### R23. Trip plan
+- Priority: Could (expert, 2026-12-22)
+- Source: C24, C39, C147
+- Description: The rider can enter a trip plan with dates and planned km and see which due points fall during the trip and which after the return. How long after the return counts is open (Q16).
+- Acceptance criteria:
+  - AC23.1 Given engine oil is due at 56,000 km and the latest odometer reading is 54,000 km, when the rider enters a trip from 2027-07-10 to 2027-07-17 with 3,000 km planned, then engine oil is shown as falling due during the trip.
+  - AC23.2 Given brake fluid is due on 2027-07-20, when the rider enters the trip from AC23.1, then brake fluid is shown as falling due after the return, not during the trip.
+
 ## 5. Quality expectations
 
 - Used from the phone, which she always carries. (Context of use in the interview notes)
-- A short loss of mobile coverage in the garage or on a trip must not prevent noting the odometer reading. (S10, N9)
+- Without mobile coverage she can note, correct and delete the odometer reading and view the current state of the motorcycle; the current state is recalculated immediately, also without coverage. (S10, N9; C148, C150, C168; expert, 2026-12-22)
+- The history of visits may need a connection, for now; she is never without internet for long. (C149; expert, 2026-12-22)
+- An invoice confirmed without coverage updates the current state once coverage returns; a delay of a few minutes after confirming is acceptable. (C152, C153)
 - Invoice data is private and must never be made public. Only she uses the app. (Privacy in the interview notes)
 - As little tapping and typing as possible; invoices are never retyped by hand. (N8, N11)
-- Due points are safety-relevant: a missed deadline can seize the engine or cause loss of braking. Data taken from invoices must be confirmed by her for the same reason. (Exceptions and risks in the interview notes)
+- Due points are safety-relevant: a missed deadline can seize the engine or cause loss of braking. Data taken from invoices and the item list from the manual must be confirmed by her for the same reason. An item without a known last time done never looks current. (Exceptions and risks in the interview notes; C160, C179)
+- A visit correction must never be lost silently, because an item reset by mistake would look current. (C170)
 - Reminders must never be annoying (e.g. not hourly). (N5)
 
 ## 6. Out of scope
@@ -214,22 +291,33 @@ The rider keeps her motorcycle's service history on a handwritten sheet copied f
 - Her own pre-ride checks before every ride (fuel level, lights, horn and similar). The mechanic's pre-trip inspection is in scope as a visit.
 - Voice input, for now.
 - An age-based deadline for tyres.
+- Recording the mechanic's recommendations (C127).
 
-(All from the interview notes, Out of scope.)
+(From the interview notes, Out of scope, and C127.)
 
 ## 7. Open questions and assumptions
 
-The expert has answered all questions put to her. The remaining ones are for the team (Architect, design) unless marked otherwise.
+Questions marked "parked" were put aside by the expert and are not to be pursued now. The others are for the team (Architect, design) unless marked otherwise.
 
 | ID | Question or assumption | Affects | Asked to |
 | --- | --- | --- | --- |
 | Q1 | Which reminder rhythm works best and annoys least? The expert's example is an illustration; she suggested researching it. Should the rhythm differ per item? (Not important to her for the start.) | R12, R13 | team |
-| Q2 | How should a "book a visit" reminder work for a distance-based due point? Today she estimates from her trip plan (S13); she does not know how the app should do it. | R12 | team |
-| Q3 | The odometer reading is entered about once a week, but she can ride 3,000 km in a week. How should possibly out-of-date "km left" be handled? She does not know; safety-relevant. | R9, R11 | team |
+| Q2 | How should a "book a visit" reminder work for a distance-based due point? Today she estimates from her trip plan (S13); she does not know how the app should do it. The trip plan (R23) is a possible input; not decided. | R12, R23 | team |
+| Q3 | The odometer reading is entered about once a week, but she can ride 3,000 km in a week. How should possibly out-of-date "km left" be handled? Safety-relevant. The reminder to note the reading (R21) helps but does not settle it. | R9, R11, R21 | team |
 | Q4 | She mentioned that reminders could also arrive in her Google Calendar, which she already uses. Hint, not a requirement. | R12, R13 | team |
-| Q6 | Are the manufacturer's km columns (1–48) useful for reference, to see which items were serviced more often? She is unsure. | R7 | expert |
-| Q7 | Does any footnote in the manual say "whichever comes first"? The coolant example shows separate inspection and replacement rules but no such wording. | R7, R9 | expert (check the manual) |
+| Q6 | Are the manufacturer's km columns (1–48) useful for reference, to see which items were serviced more often? She is unsure. | R7, R19 | expert |
+| Q7 | Does any footnote in the manual say "whichever comes first"? The expert decided that an item with both intervals is due at whichever comes first (C128), but did not name the item; the manual's wording is not checked. | R7, R9 | expert (check the manual) |
+| Q9 | After how many days without a new reading, in the season, is the rider reminded to note the odometer reading? The team may try values out. (C136) | R21 | team |
+| Q10 | Parked. What does the rider enter for an item with "no data" when she does not know the exact date or odometer reading of the last time it was done? (C186) | R4, R9 | expert |
+| Q11 | Parked. Topping up a fluid as a kind of job: she has not met it; there is just a replacement; to be revisited if the case appears. (C131) | R4, R6 | expert |
+| Q12 | Parked. An invoice that lists no jobs, only "motorcycle service": she would enter the jobs and costs by hand from the mechanic's dictation; an edge case. (C141, C142) | R4, R6 | expert |
+| Q13 | Parked. What happens to the due point when a rule changes between two jobs, and whether rules switch to "annually" after 48,000 km by themselves. The ordinary case is clear (C135). | R7 | expert |
+| Q14 | Parked. How an agreement "at the big inspection" gets its date; she found the question too detailed (C145). Meanwhile entered as an approximate date. | R10 | expert |
+| Q15 | Is the date part of what makes two invoices "the same", besides invoice number and workshop? ("possibly also the date", C139) | R6 | expert |
+| Q16 | Which due points count as "after the return" of a trip (how long after)? The exact data of a trip plan were not discussed beyond dates and planned km. | R23 | expert |
 | A1 | Assumption: she sets and changes the roadworthiness test rule herself like any other rule; she did not ask for the app to know the law. | R7 | expert |
 | A2 | Note: fuel as a monthly total from the card statement was offered by the analyst as an example and accepted by the expert. | R14 | expert |
 
 Resolved in the review session: Q5 (invoice without an odometer reading: she fills it in while reviewing, see AC6.5) and Q8 (agreement "at the start of the season": active from the marked start, due about 2 weeks later, see R17). AC10.3 (an agreement is closed once the agreed job is done) was confirmed by the expert.
+
+Resolved in the update of 2026-12-22: "newest date wins" applies to all odometer readings, not only to invoices (R9); priorities of R19 to R23; R11 raised to Must; viewing the current state and recalculating it without coverage (R9, R11, quality expectations).
