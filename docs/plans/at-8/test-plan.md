@@ -73,6 +73,7 @@ Count: phase 1: 0 by the Tester, 2 by the Coder. Phase 2: 8. Phase 3: 10, and T8
 - T6 and T16: the limit is 10 seconds per module. The test allows 2 seconds more for a slow machine. How this EF Core version stores the lock: to check in phase 2.
 - T10 makes the second job fail inside the test's own database file, for example with a trigger, so it needs no internals of the module.
 - T17 and T18 start one module on an empty file and look at the tables in it, so they need no internals either.
+- T17, found in phase 2: EF Core 10.0.16 keeps the migration lock for SQLite in a table with the fixed name `__EFMigrationsLock`, one for the whole file. Both modules share it, and it has no module prefix. How T17 treats it: to settle in phase 3.
 - T7 must fail when no `Storage` type exists; otherwise it is green before the code.
 - T19 to T22 find the page by its address, `/dev/storage-check`, so they compile before the page exists. If the page needs a type of its own for "not ready", it goes on the file list of phase 4 for the expert's yes.
 - T24 runs with the user's data folder pointed at a temporary folder. T25 also checks that no file was created.

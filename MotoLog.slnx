@@ -13,6 +13,7 @@
     <Project Path="src/MotoLog.Web/MotoLog.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/MotoLog.AcceptanceTests/MotoLog.AcceptanceTests.csproj" />
     <Project Path="tests/MotoLog.ArchitectureTests/MotoLog.ArchitectureTests.csproj" />
     <Project Path="tests/MotoLog.Modules.Tests/MotoLog.Modules.Tests.csproj" />
     <Project Path="tests/MotoLog.Web.Tests/MotoLog.Web.Tests.csproj" />
