@@ -28,7 +28,7 @@ dotnet test --project tests/MotoLog.Web.Tests/MotoLog.Web.Tests.csproj
 
 Debug is the only configuration used so far. ArchUnitNET analyses the Debug build; do not add a Release build until deployment.
 
-In a sandbox where `dotnet test` cannot create its IPC socket, run the test executable directly after building, for example `dotnet tests/MotoLog.Web.Tests/bin/Debug/net10.0/MotoLog.Web.Tests.dll`.
+In a sandbox where `dotnet test` cannot create its IPC socket, run the test executable directly after building, for example `dotnet artifacts/bin/MotoLog.Web.Tests/debug/MotoLog.Web.Tests.dll`.
 
 ## Conventions
 
@@ -44,11 +44,6 @@ In a sandbox where `dotnet test` cannot create its IPC socket, run the test exec
 ## Architecture rules
 
 Rules live in `tests/MotoLog.ArchitectureTests`. `ArchitectureFixture` loads the production assemblies once; add new assemblies there when new projects appear.
-
-When domain modules arrive, extend the rules next to `WebStructureRules`:
-
-- slice rules over the module namespaces (for example `Modules.(*)`) that forbid cycles;
-- rules that a module may depend on another module only through its contract namespace.
 
 Keep every rule positive on the current code (it must match real types) so it cannot pass vacuously.
 
@@ -68,5 +63,6 @@ The rules AR1 to AR9 and invariants INV1 to INV9 are in [docs/domain/model-rules
 - Do not commit or push; the maintainer commits.
 - Create and change files with the editor tools, not with scripts run through the shell.
 - Do not write or edit CI configuration (`.github/`); the maintainer owns it, because CI is the gate that checks the work.
+- Acceptance and architecture tests (`tests/*.AcceptanceTests`, `tests/*.ArchitectureTests`) are written before the code and are read-only for whoever writes the code. If one looks wrong, stop and ask.
 - Never change, skip or weaken a test or an architecture rule to make the build green. If a rule looks wrong, stop and ask.
 - Before a larger change (several files, a new project, or a structural change such as DI registrations or module boundaries), show the plan and the list of files and wait for approval.
