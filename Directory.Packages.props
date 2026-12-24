@@ -11,6 +11,9 @@
     <PackageVersion Include="bunit" Version="2.15.2" />
     <PackageVersion Include="TngTech.ArchUnitNET" Version="0.13.5" />
     <PackageVersion Include="TngTech.ArchUnitNET.xUnitV3" Version="0.13.5" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+    <!-- Keep in step with the dotnet-ef tool in .config/dotnet-tools.json. -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>

@@ -6,6 +6,7 @@ A motorcycle service log. Blazor Web App on .NET 10, Interactive Server render m
 
 - `src/MotoLog.Web`: the Blazor Web App (UI components live under `Components/`).
 - `tests/MotoLog.Web.Tests`: component tests (xUnit v3 + bUnit).
+- `tests/MotoLog.Modules.Tests`: the Coder's tests of the modules (xUnit v3 + EF Core with SQLite).
 - `tests/MotoLog.ArchitectureTests`: architecture rules (xUnit v3 + ArchUnitNET).
 - `src/MotoLog.Modules.{MotorcycleState,DocumentIntake,History,Reminders}`: domain module skeletons (one public type in `Contracts`, one internal type each; no features yet).
 

@@ -14,6 +14,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MotoLog.ArchitectureTests/MotoLog.ArchitectureTests.csproj" />
+    <Project Path="tests/MotoLog.Modules.Tests/MotoLog.Modules.Tests.csproj" />
     <Project Path="tests/MotoLog.Web.Tests/MotoLog.Web.Tests.csproj" />
   </Folder>
 </Solution>
