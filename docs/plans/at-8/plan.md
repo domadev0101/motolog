@@ -71,11 +71,11 @@ Way back: revert the commit, which also removes the package references from both
 
 Files, by the Tester, before the code:
 - `src/MotoLog.Modules.MotorcycleState/Contracts/`, empty (names and types, no behaviour): `IItemList` (add an item, list the items), the item view, the result types, and the registration and start-up entry that Web calls.
-- `tests/MotoLog.AcceptanceTests/` (new project), with `ItemStorageTests.cs` and `ItemStartupTests.cs`, and its lock file; `MotoLog.slnx` and `CLAUDE.md`, Layout: add the project.
+- `tests/MotoLog.AcceptanceTests/` (new project), with `ItemStorageTests.cs` and `ItemStartupTests.cs`, and its lock file; `MotoLog.slnx`: add the project.
 - `tests/MotoLog.ArchitectureTests/StorageRules.cs` (new): the guard.
 
 Files, by the Coder:
-- `CLAUDE.md`, Rules for working in this repo: the exception for `dotnet-ef`, next to the rule about editor tools.
+- `CLAUDE.md`: in Layout, one line for the new test project; in Rules for working in this repo, the exception for `dotnet-ef`, next to the rule about editor tools.
 - `src/MotoLog.Modules.MotorcycleState/`: the behaviour behind the contracts; `Item.cs`, internal, no EF Core; `Storage/`, with the internal context, mapping, `IItemList` implementation, registration and first migration. The project file does not change: the package references are there since phase 1, and no internals are visible to tests in this phase.
 
 Steps:
