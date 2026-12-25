@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using MotoLog.Modules.MotorcycleState.Storage;
 
 namespace MotoLog.Modules.MotorcycleState.Contracts;
 
@@ -10,7 +11,8 @@ public static class MotorcycleStateModule
     /// <summary>Registers <see cref="IItemList"/> with its storage in the given database file.</summary>
     public static IServiceCollection AddMotorcycleState(this IServiceCollection services, string databasePath)
     {
-        throw new NotImplementedException("AT-8, phase 2");
+        StorageRegistration.AddStorage(services, databasePath);
+        return services;
     }
 
     /// <summary>
@@ -21,6 +23,6 @@ public static class MotorcycleStateModule
         this IServiceProvider services,
         CancellationToken cancellationToken = default)
     {
-        throw new NotImplementedException("AT-8, phase 2");
+        return services.GetRequiredService<StorageStart>().RunAsync(cancellationToken);
     }
 }
