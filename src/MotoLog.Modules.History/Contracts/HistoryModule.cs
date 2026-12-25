@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using MotoLog.Modules.History.Storage;
 
 namespace MotoLog.Modules.History.Contracts;
 
@@ -10,7 +11,8 @@ public static class HistoryModule
     /// <summary>Registers <see cref="IVisits"/> with its storage in the given database file.</summary>
     public static IServiceCollection AddHistory(this IServiceCollection services, string databasePath)
     {
-        throw new NotImplementedException("AT-8, phase 3");
+        StorageRegistration.AddStorage(services, databasePath);
+        return services;
     }
 
     /// <summary>
@@ -21,6 +23,6 @@ public static class HistoryModule
         this IServiceProvider services,
         CancellationToken cancellationToken = default)
     {
-        throw new NotImplementedException("AT-8, phase 3");
+        return services.GetRequiredService<StorageStart>().RunAsync(cancellationToken);
     }
 }

@@ -2,11 +2,17 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
+using MotoLog.Modules.History;
+using MotoLog.Modules.History.Contracts;
+using MotoLog.Modules.History.Storage;
+using MotoLog.Modules.MotorcycleState;
+using MotoLog.Modules.MotorcycleState.Storage;
 using Xunit;
 
 namespace MotoLog.Modules.Tests;
 
 // Trial for AT-8, phase 1: can two contexts with different tables save together or not at all?
+// Since phase 3 it uses internals of both modules, so it says nothing about AR4 in production.
 public sealed class SharedSaveTrialTests : IDisposable
 {
     // SQLITE_CONSTRAINT: the database itself refused the row.
@@ -52,8 +58,8 @@ public sealed class SharedSaveTrialTests : IDisposable
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var connection = new SqliteConnection(ConnectionString);
-        await using var first = new FirstContext(connection);
-        await using var second = new SecondContext(connection);
+        await using var first = NewFirstContext(connection);
+        await using var second = NewSecondContext(connection);
 
         await first.Database.EnsureCreatedAsync(cancellationToken);
         // EnsureCreated does nothing once the file has any table.
@@ -67,15 +73,15 @@ public sealed class SharedSaveTrialTests : IDisposable
         await connection.OpenAsync(cancellationToken);
         // Disposing the transaction without a commit rolls it back.
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
-        await using var first = new FirstContext(connection);
-        await using var second = new SecondContext(connection);
+        await using var first = NewFirstContext(connection);
+        await using var second = NewSecondContext(connection);
         await first.Database.UseTransactionAsync(transaction, cancellationToken);
         await second.Database.UseTransactionAsync(transaction, cancellationToken);
 
-        first.Add(new FirstRecord { Name = "Fake first record" });
+        first.Add(NewFirstRecord());
         await first.SaveChangesAsync(cancellationToken);
 
-        second.Add(new SecondRecord { Name = secondName! });
+        second.Add(new Item(Guid.CreateVersion7(), secondName!));
         await second.SaveChangesAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
@@ -85,53 +91,32 @@ public sealed class SharedSaveTrialTests : IDisposable
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var connection = new SqliteConnection(ConnectionString);
-        await using var first = new FirstContext(connection);
-        await using var second = new SecondContext(connection);
+        await using var first = NewFirstContext(connection);
+        await using var second = NewSecondContext(connection);
 
         return new StoredCounts(
-            await first.Set<FirstRecord>().CountAsync(cancellationToken),
-            await second.Set<SecondRecord>().CountAsync(cancellationToken));
+            await first.Set<Visit>().CountAsync(cancellationToken),
+            await second.Set<Item>().CountAsync(cancellationToken));
+    }
+
+    private static HistoryContext NewFirstContext(SqliteConnection connection)
+    {
+        return new HistoryContext(new DbContextOptionsBuilder<HistoryContext>().UseSqlite(connection).Options);
+    }
+
+    private static MotorcycleStateContext NewSecondContext(SqliteConnection connection)
+    {
+        return new MotorcycleStateContext(
+            new DbContextOptionsBuilder<MotorcycleStateContext>().UseSqlite(connection).Options);
+    }
+
+    private static Visit NewFirstRecord()
+    {
+        JobView[] jobs = [new JobView(Guid.CreateVersion7(), JobKind.Replacement)];
+        return Visit.TryRecord(Guid.CreateVersion7(), new DateOnly(2001, 3, 31), 11_111, jobs, out Visit? visit, out string? refusal)
+            ? visit
+            : throw new InvalidOperationException(refusal);
     }
 
     private sealed record StoredCounts(int First, int Second);
-
-    private sealed class FirstRecord
-    {
-        public int Id { get; set; }
-
-        public required string Name { get; set; }
-    }
-
-    private sealed class SecondRecord
-    {
-        public int Id { get; set; }
-
-        public required string Name { get; set; }
-    }
-
-    private sealed class FirstContext(SqliteConnection connection) : DbContext
-    {
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        {
-            optionsBuilder.UseSqlite(connection);
-        }
-
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-            modelBuilder.Entity<FirstRecord>().ToTable("First_Records");
-        }
-    }
-
-    private sealed class SecondContext(SqliteConnection connection) : DbContext
-    {
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        {
-            optionsBuilder.UseSqlite(connection);
-        }
-
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-            modelBuilder.Entity<SecondRecord>().ToTable("Second_Records");
-        }
-    }
 }

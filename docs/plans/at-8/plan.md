@@ -105,8 +105,8 @@ Files, by the Tester, before the code:
 
 Files, by the Coder:
 - `src/MotoLog.Modules.History/`: `Storage/` as in phase 2; `Visit.cs` and `Job.cs`, internal, no EF Core; the behaviour behind the contracts.
-- Project files of MotorcycleState and History: internals visible to `MotoLog.Modules.Tests`, only for the shared save trial. The package references are there since phase 1.
-- `tests/MotoLog.Modules.Tests/`: the project references both modules, and its lock file changes; `SharedSaveTrialTests.cs` uses their real storage instead of the trial contexts.
+- Project files of MotorcycleState and History: internals visible to `MotoLog.Modules.Tests`, only for the shared save trial and for the test that compares the connection settings of both modules. The package references are there since phase 1.
+- `tests/MotoLog.Modules.Tests/`: the project references both modules, and its lock file changes; `SharedSaveTrialTests.cs` uses their real storage instead of the trial contexts. `StorageSettingsTests.cs` (new): both modules open the shared file with the same settings.
 
 Steps:
 1. Tester: the empty contracts, the extended guard and the red tests of this phase.

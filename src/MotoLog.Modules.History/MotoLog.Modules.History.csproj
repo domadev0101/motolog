@@ -13,7 +13,7 @@
     <ProjectReference Include="..\MotoLog.Modules.MotorcycleState\MotoLog.Modules.MotorcycleState.csproj" />
   </ItemGroup>
 
-  <!-- Only for the shared save trial (docs/plans/at-8/plan.md, phase 3). -->
+  <!-- Only for the helper tests (docs/plans/at-8/plan.md, phase 3). -->
   <ItemGroup>
     <InternalsVisibleTo Include="MotoLog.Modules.Tests" />
   </ItemGroup>
