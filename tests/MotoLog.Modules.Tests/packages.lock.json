@@ -468,6 +468,19 @@
           "xunit.v3.extensibility.core": "[4.0.4]",
           "xunit.v3.runner.common": "[4.0.4]"
         }
+      },
+      "motolog.modules.history": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Sqlite": "[10.0.16, )",
+          "MotoLog.Modules.MotorcycleState": "[1.0.0, )"
+        }
+      },
+      "motolog.modules.motorcyclestate": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Sqlite": "[10.0.16, )"
+        }
       }
     }
   }
