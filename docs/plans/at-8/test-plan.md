@@ -1,6 +1,6 @@
 # Test plan: AT-8, Foundation: Recorded data survives a restart
 
-Status: Written 2026-12-24 with the expert's answers of that day. No test exists yet.
+Status: Written 2026-12-24 with the expert's answers of that day. Changed 2026-12-25 with her answers for phase 3 (D10 to D13).
 
 ## Sources
 
@@ -16,6 +16,11 @@ Status: Written 2026-12-24 with the expert's answers of that day. No test exists
   - **D7** Browser tests run in CI. The maintainer adds the browser installation to `ci.yml`.
   - **D8** A visit without a job is refused, with its own test.
   - **D9** Package references in the project files of the modules stay with the Coder. The check of the locked test folders leaves out `packages.lock.json`, because restore generates it.
+- Decisions of the expert, 2026-12-25, for phase 3:
+  - **D10** `__EFMigrationsLock` is the only table without a module prefix that T17 accepts, and it must be empty after the start.
+  - **D11** T29 is added: History keeps the journal mode `DELETE` of the shared file, on an empty file and on a file made by MotorcycleState.
+  - **D12** A visit without a job gets its own answer, "refused" with a reason, separate from "not saved".
+  - **D13** The order of the jobs is part of the visit and is read back unchanged.
 
 ## Risks, highest first
 
@@ -43,16 +48,17 @@ Kinds: **integration** = a module through its contract, with a real temporary SQ
 | T6 | 2 | integration | `Startup_WhenMigrationLockIsLeft_IsNotReady` (MotorcycleState) | `plan:85`, D6 | Start-up waits for the lock without end | Tester |
 | T7 | 2 | architecture | `EfCore_IsUsedOnlyInStorage` (modules and Web) | `plan:18`, `plan:72` | `Item.cs` or a contract uses an EF Core or `Microsoft.Data.Sqlite` type | Tester |
 | T8 | 2, 3 | architecture | `Storage_UsesEfCore` (MotorcycleState; from phase 3 also History) | `plan:72`, `plan:98` | T7 passes because there is no storage code to check | Tester |
-| T9 | 3 | integration | `Visit_SavedThenReopened_IsUnchanged` | criterion 1, `plan:109` | Only the first job is stored, or the job kinds are mixed up | Tester |
+| T9 | 3 | integration | `Visit_SavedThenReopened_IsUnchanged` | criterion 1, `plan:109`, D13 | Only the first job is stored, the job kinds are mixed up, or the jobs come back in another order | Tester |
 | T10 | 3 | integration | `Visit_WhenSecondJobFails_StoresNothing` | criterion 2, `plan:110` | The visit and its jobs are saved separately | Tester |
 | T11 | 3 | integration | `Visit_WhenFileIsReadOnly_IsNotSaved` | criterion 2, `plan:111` | As T2, for a visit | Tester |
 | T12 | 3 | integration | `Visit_WhenFileIsDamagedAfterStart_IsNotRead` | `plan:21`, `plan:111` | As T3, for visits | Tester |
-| T13 | 3 | integration | `Visit_WithoutJob_IsRefused` (new) | D8, `plan:101` | A visit with no job is stored, or refused without a reason | Tester |
+| T13 | 3 | integration | `Visit_WithoutJob_IsRefused` (new) | D8, D12, `plan:101` | A visit with no job is stored, refused without a reason, or reported as a failed save | Tester |
 | T14 | 3 | integration | `Startup_WhenFileIsReadOnly_IsNotReady` (History) | `plan:111` | As T4 | Tester |
 | T15 | 3 | integration | `Startup_WhenFileIsNotADatabase_IsNotReady` (History) | `plan:111` | As T5 | Tester |
 | T16 | 3 | integration | `Startup_WhenMigrationLockIsLeft_IsNotReady` (History) | `plan:111`, D6 | As T6 | Tester |
-| T17 | 3 | integration | `Module_MapsOnlyItsOwnTables` (each module) | criterion 3, `plan:112` | History maps a type to a MotorcycleState table, or a table has no module prefix | Tester |
+| T17 | 3 | integration | `Module_MapsOnlyItsOwnTables` (each module) | criterion 3, `plan:112`, D10 | History maps a type to a MotorcycleState table, or a table has no module prefix | Tester |
 | T18 | 3 | integration | `Module_WorksWithOnlyItsOwnTables` (each module) | criterion 3, `plan:112` | A History operation reads a MotorcycleState table | Tester |
+| T29 | 3 | integration | `Startup_OfHistory_KeepsJournalModeDelete` (empty file; file made by MotorcycleState) (new) | D11 | History puts the shared file in WAL mode, so saving stays broken in both modules after a lost write permission is given back | Tester |
 | T19 | 4 | component | `StorageCheck_WhenSaveFails_ShowsNotSavedAndNoRecord` | criterion 2, `plan:134` | The page always shows "saved"; or it tries the visit after the item failed | Tester |
 | T20 | 4 | component | `StorageCheck_WhenListIsNotRead_ShowsCannotBeOpenedAndNoLists` | `plan:130`, `plan:135` | The page shows an empty list, or loses the messages about the last save | Tester |
 | T21 | 4 | component | `StorageCheck_WhenOnlyVisitFails_ShowsItemSavedAndVisitNotSaved` | `plan:22`, `plan:136` | One common message for both saves, or the item disappears from the list | Tester |
@@ -64,7 +70,7 @@ Kinds: **integration** = a module through its contract, with a real temporary SQ
 | T27 | 4 | browser | `Save_WhenFileIsLocked_ShowsNotSavedAndKeepsLists` (new) | D5, criterion 2, `plan:144` | The running app reports "saved" although the file is locked | Tester |
 | T28 | 4 | browser | `Restart_WhenFileIsLocked_CannotBeOpenedUntilUnlocked` (new) | D5, `plan:21`, `plan:145` | The app stops or shows empty lists on a locked file; or the old records are lost after unlocking | Tester |
 
-Count: phase 1: 0 by the Tester, 2 by the Coder. Phase 2: 8. Phase 3: 10, and T8 extended. Phase 4: 10. Together 28 by the Tester.
+Count: phase 1: 0 by the Tester, 2 by the Coder. Phase 2: 8. Phase 3: 11, and T8 extended. Phase 4: 10. Together 29 by the Tester.
 
 ### Notes for writing the tests
 
@@ -73,7 +79,9 @@ Count: phase 1: 0 by the Tester, 2 by the Coder. Phase 2: 8. Phase 3: 10, and T8
 - T6 and T16: the limit is 10 seconds per module. The test allows 2 seconds more for a slow machine. How this EF Core version stores the lock: to check in phase 2.
 - T10 makes the second job fail inside the test's own database file, for example with a trigger, so it needs no internals of the module.
 - T17 and T18 start one module on an empty file and look at the tables in it, so they need no internals either.
-- T17, found in phase 2: EF Core 10.0.16 keeps the migration lock for SQLite in a table with the fixed name `__EFMigrationsLock`, one for the whole file. Both modules share it, and it has no module prefix. How T17 treats it: to settle in phase 3.
+- T17, found in phase 2: EF Core 10.0.16 keeps the migration lock for SQLite in a table with the fixed name `__EFMigrationsLock`, one for the whole file. Both modules share it, and it has no module prefix. T17 accepts exactly this name (D10); the table stays after the start, but without a row, because a row would stop the other module. T17 also leaves out the tables of SQLite itself (`sqlite_...`).
+- T17 and T18 for MotorcycleState are green from the start, because its storage exists since phase 2. Only the cases for History are red before the code.
+- T29 reads the mode from the file, so it sees WAL, which stays in the file. A mode set only for one connection, for example `MEMORY`, it cannot see.
 - T7 must fail when no `Storage` type exists; otherwise it is green before the code.
 - T19 to T22 find the page by its address, `/dev/storage-check`, so they compile before the page exists. If the page needs a type of its own for "not ready", it goes on the file list of phase 4 for the expert's yes.
 - T24 runs with the user's data folder pointed at a temporary folder. T25 also checks that no file was created.

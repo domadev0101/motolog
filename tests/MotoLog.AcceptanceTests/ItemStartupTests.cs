@@ -1,5 +1,4 @@
 using System.Text;
-using Microsoft.Data.Sqlite;
 using MotoLog.Modules.MotorcycleState.Contracts;
 using Xunit;
 
@@ -54,7 +53,7 @@ public sealed class ItemStartupTests : IDisposable
     public async Task Startup_WhenMigrationLockIsLeft_IsNotReady()
     {
         // Given a file whose first update was interrupted: no tables yet, but the lock is still taken
-        await LeaveMigrationLockAsync();
+        await _database.LeaveMigrationLockAsync();
 
         // When the module starts
         await using var host = new MotorcycleStateHost(_database.FilePath);
@@ -77,30 +76,5 @@ public sealed class ItemStartupTests : IDisposable
         var notReady = Assert.IsType<StorageStartResult.NotReady>(result);
         Assert.False(string.IsNullOrWhiteSpace(notReady.Reason), "Not ready, but no reason is given.");
         host.AssertModuleLoggedProblem();
-    }
-
-    /// <summary>
-    /// Writes the lock the way EF Core 10.0.16 does for SQLite: one row with Id 1 in the table __EFMigrationsLock.
-    /// EF Core waits as long as the row is there.
-    /// </summary>
-    private async Task LeaveMigrationLockAsync()
-    {
-        string connectionString = new SqliteConnectionStringBuilder
-        {
-            DataSource = _database.FilePath,
-            Pooling = false,
-        }.ToString();
-        await using var connection = new SqliteConnection(connectionString);
-        await connection.OpenAsync(TestContext.Current.CancellationToken);
-        await using SqliteCommand command = connection.CreateCommand();
-        command.CommandText =
-            """
-            CREATE TABLE "__EFMigrationsLock" (
-                "Id" INTEGER NOT NULL CONSTRAINT "PK___EFMigrationsLock" PRIMARY KEY,
-                "Timestamp" TEXT NOT NULL
-            );
-            INSERT INTO "__EFMigrationsLock" ("Id", "Timestamp") VALUES (1, '2026-01-01 00:00:00+00:00');
-            """;
-        await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
     }
 }

@@ -37,6 +37,7 @@ public sealed partial class StorageRules
 
     [Theory]
     [InlineData("MotorcycleState")]
+    [InlineData("History")]
     public void Storage_UsesEfCore(string module)
     {
         IType[] storageTypes =

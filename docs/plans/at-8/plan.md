@@ -27,7 +27,7 @@ A fake item (MotorcycleState) and a fake visit with jobs (History) are read back
 | Package references of the modules | The Coder adds them to MotorcycleState and History already in phase 1; no module type uses them yet | The Tester's empty contracts build in phases 2 and 3, also with `IServiceCollection` | expert |
 | Database file | One file; own tables, table prefix and migration history table per module; connection pooling off | One file allows one shared transaction; own tables keep AR4; without pooling a file problem shows at once | plan |
 | Fields | Item: identifier, name. Visit: identifier, date, odometer reading, jobs. Job: item identifier, kind (replacement or check) | The smallest set for the expert's choice; R4 needs one or more jobs | plan |
-| Results | Each module has its own result types in `Contracts`: saved or not saved, read or not read, ready or not ready, with a reason | Web can show a failure without knowing EF Core (AR8) | plan |
+| Results | Each module has its own result types in `Contracts`: saved or not saved, read or not read, ready or not ready, with a reason; a visit without a job is refused, also with a reason | Web can show a failure without knowing EF Core (AR8) | plan |
 | Data location | Setting `Storage:DataDirectory`; default: a `MotoLog` folder in the user's local application data; a folder inside the repository is refused | Outside the repository without any setup | plan |
 
 Type names below are proposals; behaviour and placement are binding. Test names are binding.
@@ -122,6 +122,7 @@ Gate:
 - `Startup_WhenFileIsReadOnly_IsNotReady`, `Startup_WhenFileIsNotADatabase_IsNotReady` and `Startup_WhenMigrationLockIsLeft_IsNotReady` pass for History.
 - `Module_MapsOnlyItsOwnTables` and `Module_WorksWithOnlyItsOwnTables` pass for each module. Second proof: map a History type to a MotorcycleState table, and the first fails and names it; read a MotorcycleState table in a History operation, and the second fails because the table is missing.
 - `Storage_UsesEfCore` passes for both modules.
+- `Startup_OfHistory_KeepsJournalModeDelete` passes, on an empty file and on a file created by MotorcycleState.
 - `BothSaves_WhenCommitted_StoreBoth` and `BothSaves_WhenSecondFails_StoreNothing` pass on the real storage of both modules. The diff of the migration is reviewed. Full check passes.
 
 Way back: revert both commits. The item storage from phase 2 stays and works.
