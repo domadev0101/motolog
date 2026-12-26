@@ -80,8 +80,10 @@ Kinds: **integration** = a module through its contract, with a real temporary SQ
 | T26 | 4 | browser | `SavedRecords_AfterRestart_AreShownUnchanged` (new) | D5, criterion 1, `plan:142-143` | The page keeps the records in memory, or the app uses another file than the page shows | Tester |
 | T27 | 4 | browser | `Save_WhenFileIsLocked_ShowsNotSavedAndKeepsLists` (new) | D5, criterion 2, `plan:144` | The running app reports "saved" although the file is locked | Tester |
 | T28 | 4 | browser | `Restart_WhenFileIsLocked_CannotBeOpenedUntilUnlocked` (new) | D5, `plan:21`, `plan:145` | The app stops or shows empty lists on a locked file; or the old records are lost after unlocking | Tester |
+| T30 | 4 | app | `Startup_WhenOnlyHistoryFails_ShowsCannotBeOpened` (after the code review) | C1 of [code-review.md](code-review.md) | The answer of History is ignored, so the page offers the lists and the button | Tester |
+| T31 | 4 | app | `Startup_WhenDataFolderCannotBeCreated_ShowsCannotBeOpened` (a file is in the way; no write permission) (after the code review) | C1 of [code-review.md](code-review.md), `plan:21` | The app stops at its start, or handles only one of the two errors | Tester |
 
-Count: phase 1: 0 by the Tester, 2 by the Coder. Phase 2: 8. Phase 3: 11, and T8 extended. Phase 4: 10. Together 29 by the Tester.
+Count: phase 1: 0 by the Tester, 2 by the Coder. Phase 2: 8. Phase 3: 11, and T8 extended. Phase 4: 12, two of them after the code review. Together 31 by the Tester.
 
 ### Notes for writing the tests
 
@@ -99,6 +101,8 @@ Count: phase 1: 0 by the Tester, 2 by the Coder. Phase 2: 8. Phase 3: 11, and T8
 - The tests that start the app call it by the name `localhost`: `AllowedHosts` refuses `127.0.0.1` with 400.
 - T24 runs with the user's data folder pointed at a temporary folder. T25 also checks that no file was created.
 - T26 to T28 start the built app as a separate process on a free port, with a temporary data folder, and stop and start it again. T26 also checks that the path on the page is the file in that folder. The browser blocks every request to another address than the app under test (D16).
+- T30 starts the app on a file that has only the tables of History, with triggers that refuse new rows. That MotorcycleState did start is checked in the same run: its tables are new in the file, and only History logged a problem.
+- T31 locks a folder with file permissions, so it must fail with a clear message, not pass, when run as root.
 
 ### Seen red
 
@@ -121,6 +125,11 @@ Count: phase 1: 0 by the Tester, 2 by the Coder. Phase 2: 8. Phase 3: 11, and T8
 - **T19 to T22 can be proven without the real page.** The fake contracts give the page its data; they do not prove the comparison. For the proof, the temporary wrong page is a component in the acceptance test project with the same address, and the test is pointed at that project instead of Web.
 - **What the fakes do not prove:** that the way a real failure is caused works on the real storage, above all the failing second job in T10, because the tables do not exist yet. They also do not prove that the real page is connected correctly. The Coder's second proof and T26 to T28 cover this.
 - The other tests get proof 1 from the Tester, and proof 3 where the plan asks for it (T7, T17, T18).
+- **T30 and T31 were written after the code**, so they are green from the start and proof 1 is not possible. They were seen red against a wrong `StorageStartUp.cs` in a temporary copy of the repository, one fault at a time. The maintainer of the repository ran this proof, not the Tester, with the Tester's test files; only T30 and T31 were run. On the good code all 3 cases were green.
+  1. The answer of History is ignored: only T30 is red, `The page does not say "The data cannot be opened"`. The page showed empty Items and Visits and the save button.
+  2. History starts first: only T30 is red, `MotorcycleState did not create its tables, so it was not started.`
+  3. The error of the folder is not caught: only T31 is red, in both cases, `The app did not start: The app stopped during its start.`, once with `DirectoryNotFoundException` and once with `UnauthorizedAccessException`.
+  4. Only `IOException` is caught: only T31 is red, and only without write permission, with `UnauthorizedAccessException`.
 
 ## Order of commits in a phase
 

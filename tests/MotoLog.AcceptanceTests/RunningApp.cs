@@ -99,6 +99,17 @@ internal sealed partial class RunningApp : IAsyncDisposable
         return (response.StatusCode, Whitespace().Replace(text, " ").Trim());
     }
 
+    /// <summary>
+    /// Says whether the module itself logged a warning or an error before the app began to listen.
+    /// Entries of EF Core do not count, as in <see cref="LogRecorder"/>.
+    /// </summary>
+    public bool ModuleLoggedProblem(string module)
+    {
+        string[] levels = ["warn", "fail", "crit"];
+        return _output.Any(line =>
+            levels.Any(level => line.StartsWith($"{level}: MotoLog.Modules.{module}.", StringComparison.Ordinal)));
+    }
+
     public async ValueTask DisposeAsync()
     {
         try
