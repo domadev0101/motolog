@@ -8,8 +8,8 @@ A motorcycle service log. Blazor Web App on .NET 10, Interactive Server render m
 - `tests/MotoLog.Web.Tests`: component tests (xUnit v3 + bUnit).
 - `tests/MotoLog.Modules.Tests`: the Coder's tests of the modules (xUnit v3 + EF Core with SQLite).
 - `tests/MotoLog.ArchitectureTests`: architecture rules (xUnit v3 + ArchUnitNET).
-- `tests/MotoLog.AcceptanceTests`: the Tester's acceptance tests, through the module contracts (xUnit v3).
-- `src/MotoLog.Modules.{MotorcycleState,DocumentIntake,History,Reminders}`: domain module skeletons (one public type in `Contracts`, one internal type each; no features yet).
+- `tests/MotoLog.AcceptanceTests`: the Tester's acceptance tests, through the module contracts, the pages and the running app (xUnit v3, bUnit, Playwright).
+- `src/MotoLog.Modules.{MotorcycleState,DocumentIntake,History,Reminders}`: the domain modules. MotorcycleState and History store their data in `Storage/` (EF Core with SQLite); DocumentIntake and Reminders are still skeletons.
 
 ## Commands
 
@@ -20,6 +20,8 @@ dotnet restore MotoLog.slnx --locked-mode
 dotnet build MotoLog.slnx --no-restore -warnaserror
 dotnet test --solution MotoLog.slnx --no-build
 ```
+
+On a machine without a browser, such as the server, add `--filter-not-trait "Category=Browser"` to the last command and report the result as "without browser tests". CI runs all tests.
 
 Single project:
 
