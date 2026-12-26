@@ -1,6 +1,6 @@
 # Test plan: AT-8, Foundation: Recorded data survives a restart
 
-Status: Written 2026-12-24 with the expert's answers of that day. Changed 2026-12-25 with her answers for phase 3 (D10 to D13).
+Status: Written 2026-12-24 with the expert's answers of that day. Changed 2026-12-25 with her answers for phase 3 (D10 to D13), and 2026-12-26 with her answers for phase 4 (D14 to D18).
 
 ## Sources
 
@@ -21,6 +21,17 @@ Status: Written 2026-12-24 with the expert's answers of that day. Changed 2026-1
   - **D11** T29 is added: History keeps the journal mode `DELETE` of the shared file, on an empty file and on a file made by MotorcycleState.
   - **D12** A visit without a job gets its own answer, "refused" with a reason, separate from "not saved".
   - **D13** The order of the jobs is part of the visit and is read back unchanged.
+- Decisions of the expert, 2026-12-26, for phase 4:
+  - **D14** `Microsoft.Playwright` 1.66.1 is accepted (check below, in "What must run in CI").
+  - **D15** T26 to T28 have the trait `Category=Browser`. The gate on the server leaves them out with `--filter-not-trait "Category=Browser"`; the maintainer adds this option there. CI has no filter.
+  - **D16** The step that installs the browser in `ci.yml` is accepted; the maintainer adds it together with the red tests. The browser opens only our own application on `localhost`.
+  - **D17** Web gets the type `StorageStatus` in `src/MotoLog.Web/Contracts/`: ready, with the path of the file, or not ready, with a reason. Only its shape, no behaviour.
+  - **D18** The texts on the trial page, exactly as written here; `<...>` is filled in by the app:
+    - heading `Storage check`; `Trial page, removed in AT-1`; `Database file: <full path>`; button `Save sample item and visit`
+    - `Item: saved` or `Item: not saved. <reason>`
+    - `Visit: saved`, `Visit: not saved. <reason>` or `Visit: not tried, because the item was not saved`
+    - headings of the lists `Items` and `Visits`; an empty list says `No items yet` or `No visits yet`
+    - `The data cannot be opened`, and the reason below it. The wording of a reason is not fixed.
 
 ## Risks, highest first
 
@@ -83,9 +94,11 @@ Count: phase 1: 0 by the Tester, 2 by the Coder. Phase 2: 8. Phase 3: 11, and T8
 - T17 and T18 for MotorcycleState are green from the start, because its storage exists since phase 2. Only the cases for History are red before the code.
 - T29 reads the mode from the file, so it sees WAL, which stays in the file. A mode set only for one connection, for example `MEMORY`, it cannot see.
 - T7 must fail when no `Storage` type exists; otherwise it is green before the code.
-- T19 to T22 find the page by its address, `/dev/storage-check`, so they compile before the page exists. If the page needs a type of its own for "not ready", it goes on the file list of phase 4 for the expert's yes.
+- T19 to T22 find the page by its address, `/dev/storage-check`, so they compile before the page exists. The test gives the page its state, ready or not ready, through `StorageStatus` (D17).
+- T23 also checks that the page answers in Development. Before the code the address gives 404 in both environments, so without this the test would be green from the start.
+- The tests that start the app call it by the name `localhost`: `AllowedHosts` refuses `127.0.0.1` with 400.
 - T24 runs with the user's data folder pointed at a temporary folder. T25 also checks that no file was created.
-- T26 to T28 start the built app as a separate process on a free port, with a temporary data folder, and stop and start it again. T26 also checks that the path on the page is the file in that folder.
+- T26 to T28 start the built app as a separate process on a free port, with a temporary data folder, and stop and start it again. T26 also checks that the path on the page is the file in that folder. The browser blocks every request to another address than the app under test (D16).
 
 ### Seen red
 
@@ -128,11 +141,15 @@ Phase 1 has no tests by the Tester: the trial is test and code in one (D2), so i
 ## What must run in CI
 
 - All tests of the solution run in CI, without a filter. T26 to T28 are proven only there, because the server has no browser. A missing browser makes them fail; they are never skipped.
-- `ci.yml` needs a step between Build and Test that installs Chromium with its system libraries. Proposal, to check in phase 4: `pwsh artifacts/bin/MotoLog.AcceptanceTests/debug/playwright.ps1 install --with-deps chromium`.
+- `ci.yml` needs a step between Build and Test that installs Chromium with its system libraries. Accepted (D16), with `shell: pwsh`: `./artifacts/bin/MotoLog.AcceptanceTests/debug/playwright.ps1 install --with-deps --only-shell chromium`. The options were read in the package; the step itself first runs in CI.
 - That script exists only after `Microsoft.Playwright` is in the test project and the project is built. The step therefore goes in with the phase 4 tests, not earlier; earlier it fails.
 - T26 to T28 can be seen red only in CI, in the run of the commit with the red tests of phase 4.
-- On the server the full check leaves out T26 to T28 through a test category (`Browser`); the exact option is to check in phase 4. The result is reported as "without browser tests", never as a full pass.
-- `Microsoft.Playwright` is accepted by D5. Its version, licence and known vulnerabilities are shown to the expert before it is added.
+- On the server the full check leaves out T26 to T28 with `dotnet test --solution MotoLog.slnx --no-build --filter-not-trait "Category=Browser"` (D15). Checked on 2026-12-26 by running the test files directly: the option leaves out T26 to T28 and none of the other tests. The result is reported as "without browser tests", never as a full pass.
+- The Node.js inside the package needs the system library `libatomic.so.1` (package `libatomic1` on Ubuntu). The server does not have it. The installation step needs it too, so `--with-deps` cannot add it: if that step fails in CI with this name, the library has to be installed before it.
+- `Microsoft.Playwright` 1.66.1 is accepted (D5, D14):
+  - Licence: MIT, read in the package description.
+  - Checked at the source by the expert, 2026-12-26: it is the newest release. Its Node.js 26.15.1 is the first version with the fix for CVE-2026-143945. The only vulnerability found of Playwright itself concerns versions below 1.55.1.
+  - Checked by the Tester, 2026-12-26: the vulnerability list of nuget.org (of 2026-12-24) does not name the package.
 
 ## Not tested and why
 
@@ -169,4 +186,4 @@ The Tester does not change the plan. Phase 2 starts after these changes.
 
 ## Open questions
 
-None for the expert. To check while writing: the migration lock (phase 2), the browser installation command and the local test filter (phase 4).
+None for the expert. To check while writing: the browser installation step in CI (phase 4).

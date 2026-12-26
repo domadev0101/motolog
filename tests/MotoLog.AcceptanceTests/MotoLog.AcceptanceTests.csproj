@@ -8,10 +8,13 @@
 
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
+    <PackageReference Include="bunit" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.Playwright" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\MotoLog.Web\MotoLog.Web.csproj" />
     <ProjectReference Include="..\..\src\MotoLog.Modules.MotorcycleState\MotoLog.Modules.MotorcycleState.csproj" />
     <ProjectReference Include="..\..\src\MotoLog.Modules.History\MotoLog.Modules.History.csproj" />
   </ItemGroup>
