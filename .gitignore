@@ -47,3 +47,8 @@ node_modules/
 /.claude/agents/dx01-*.md
 /.claude/skills/dx01-*/
 /.claude/dx01-installed.txt
+
+# Databases hold private data; the app refuses to keep them here, this is the second line of protection.
+*.db
+*.db-wal
+*.db-shm

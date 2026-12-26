@@ -1,0 +1,37 @@
+@page "/dev/storage-check"
+@using MotoLog.Web.Contracts
+@inject IWebHostEnvironment HostEnvironment
+@inject NavigationManager Navigation
+@inject StorageStatus Status
+
+@* Outside Development nothing is drawn, also when the page is reached from inside the running app. *@
+@if (HostEnvironment.IsDevelopment())
+{
+    <PageTitle>Storage check</PageTitle>
+
+    <h1>Storage check</h1>
+
+    <p>Trial page, removed in AT-1</p>
+
+    @if (Status is StorageStatus.Ready ready)
+    {
+        <StorageCheckRecords DatabasePath="@ready.DatabasePath" />
+    }
+    else if (Status is StorageStatus.NotReady notReady)
+    {
+        <div role="alert">
+            <p>The data cannot be opened</p>
+            <p>@notReady.Reason</p>
+        </div>
+    }
+}
+
+@code {
+    protected override void OnInitialized()
+    {
+        if (!HostEnvironment.IsDevelopment())
+        {
+            Navigation.NotFound();
+        }
+    }
+}

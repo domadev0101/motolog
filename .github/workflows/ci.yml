@@ -33,5 +33,9 @@ jobs:
       - name: Build (Debug, warnings as errors)
         run: dotnet build MotoLog.slnx --no-restore --configuration Debug -warnaserror
 
+      - name: Install Chromium for browser tests
+        shell: pwsh
+        run: ./artifacts/bin/MotoLog.AcceptanceTests/debug/playwright.ps1 install --with-deps --only-shell chromium
+      
       - name: Test
         run: dotnet test --solution MotoLog.slnx --no-build --configuration Debug

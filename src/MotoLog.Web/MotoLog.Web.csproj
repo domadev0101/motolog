@@ -5,6 +5,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="MotoLog.Web.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\MotoLog.Modules.MotorcycleState\MotoLog.Modules.MotorcycleState.csproj" />
     <ProjectReference Include="..\MotoLog.Modules.DocumentIntake\MotoLog.Modules.DocumentIntake.csproj" />
     <ProjectReference Include="..\MotoLog.Modules.History\MotoLog.Modules.History.csproj" />

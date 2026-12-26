@@ -4,4 +4,14 @@
     <RootNamespace>MotoLog.Modules.MotorcycleState</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Only for the helper tests (docs/plans/at-8/plan.md, phase 3). -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="MotoLog.Modules.Tests" />
+  </ItemGroup>
+
 </Project>

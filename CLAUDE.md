@@ -6,7 +6,9 @@ A motorcycle service log. Blazor Web App on .NET 10, Interactive Server render m
 
 - `src/MotoLog.Web`: the Blazor Web App (UI components live under `Components/`).
 - `tests/MotoLog.Web.Tests`: component tests (xUnit v3 + bUnit).
+- `tests/MotoLog.Modules.Tests`: the Coder's tests of the modules (xUnit v3 + EF Core with SQLite).
 - `tests/MotoLog.ArchitectureTests`: architecture rules (xUnit v3 + ArchUnitNET).
+- `tests/MotoLog.AcceptanceTests`: the Tester's acceptance tests, through the module contracts (xUnit v3).
 - `src/MotoLog.Modules.{MotorcycleState,DocumentIntake,History,Reminders}`: domain module skeletons (one public type in `Contracts`, one internal type each; no features yet).
 
 ## Commands
@@ -62,6 +64,7 @@ The rules AR1 to AR9 and invariants INV1 to INV9 are in [docs/domain/model-rules
 - No secrets, no personal data, no real vehicle data anywhere in the repo. Use obviously fake sample data.
 - Do not commit or push; the maintainer commits.
 - Create and change files with the editor tools, not with scripts run through the shell.
+- The only exception: `dotnet-ef` may generate migration files, and only those. The diff is reviewed before the commit.
 - Do not write or edit CI configuration (`.github/`); the maintainer owns it, because CI is the gate that checks the work.
 - Acceptance and architecture tests (`tests/*.AcceptanceTests`, `tests/*.ArchitectureTests`) are written before the code and are read-only for whoever writes the code. If one looks wrong, stop and ask.
 - Never change, skip or weaken a test or an architecture rule to make the build green. If a rule looks wrong, stop and ask.
