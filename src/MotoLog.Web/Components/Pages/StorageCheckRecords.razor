@@ -1,0 +1,178 @@
+@using System.Diagnostics
+@using System.Globalization
+@using MotoLog.Modules.History.Contracts
+@using MotoLog.Modules.MotorcycleState.Contracts
+@implements IDisposable
+@inject IItemList ItemList
+@inject IVisits Visits
+
+@* Part of the trial page, removed in AT-1. Shown only when both modules are ready, because only then they can be used. *@
+
+<p>Database file: <code>@DatabasePath</code></p>
+
+<div role="status">
+    @if (_itemMessage is not null)
+    {
+        <p>@_itemMessage</p>
+    }
+    @if (_visitMessage is not null)
+    {
+        <p>@_visitMessage</p>
+    }
+</div>
+
+@if (_notReadReason is not null)
+{
+    <div role="alert">
+        <p>The data cannot be opened</p>
+        <p>@_notReadReason</p>
+    </div>
+}
+else
+{
+    <button type="button" class="btn" disabled="@(_saving || !RendererInfo.IsInteractive)" @onclick="SaveSampleAsync">Save sample item and visit</button>
+
+    @if (_items is null || _visits is null)
+    {
+        <p>Reading the data...</p>
+    }
+    else
+    {
+        <h2>Items</h2>
+        @if (_items.Count == 0)
+        {
+            <p>No items yet</p>
+        }
+        else
+        {
+            <ul>
+                @foreach (ItemView item in _items)
+                {
+                    <li @key="item.Id">@item.Name</li>
+                }
+            </ul>
+        }
+
+        <h2>Visits</h2>
+        @if (_visits.Count == 0)
+        {
+            <p>No visits yet</p>
+        }
+        else
+        {
+            <ul>
+                @foreach (VisitView visit in _visits)
+                {
+                    <li @key="visit.Id">@Describe(visit)</li>
+                }
+            </ul>
+        }
+    }
+}
+
+@code {
+    private const string SampleItemName = "Fake brake pads";
+    private const int SampleOdometerReading = 12_345;
+
+    private static readonly DateOnly _sampleDate = new(2001, 5, 14);
+
+    private readonly CancellationTokenSource _closing = new();
+    private CancellationToken _closed;
+    private IReadOnlyList<ItemView>? _items;
+    private IReadOnlyList<VisitView>? _visits;
+    private string? _itemMessage;
+    private string? _visitMessage;
+    private string? _notReadReason;
+    private bool _saving;
+
+    /// <summary>The full path of the database file.</summary>
+    [Parameter]
+    [EditorRequired]
+    public string DatabasePath { get; set; } = string.Empty;
+
+    // With prerendering this runs twice, so it only reads. Saving happens only on a click.
+    protected override async Task OnInitializedAsync()
+    {
+        _closed = _closing.Token;
+        await ReadListsAsync();
+    }
+
+    public void Dispose()
+    {
+        _closing.Cancel();
+        _closing.Dispose();
+    }
+
+    private async Task SaveSampleAsync()
+    {
+        if (_saving)
+        {
+            return;
+        }
+
+        _saving = true;
+        _itemMessage = null;
+        _visitMessage = null;
+        try
+        {
+            await SaveItemAndVisitAsync();
+            await ReadListsAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    // Not cancelled when the page is closed: that could leave the item without its visit.
+    private async Task SaveItemAndVisitAsync()
+    {
+        switch (await ItemList.AddAsync(SampleItemName))
+        {
+            case ItemSaveResult.Saved saved:
+                _itemMessage = "Item: saved";
+                _visitMessage = await SaveVisitAsync(saved.ItemId);
+                break;
+            case ItemSaveResult.NotSaved notSaved:
+                _itemMessage = $"Item: not saved. {notSaved.Reason}";
+                _visitMessage = "Visit: not tried, because the item was not saved";
+                break;
+            default:
+                throw new UnreachableException();
+        }
+    }
+
+    private async Task<string> SaveVisitAsync(Guid itemId)
+    {
+        JobView[] jobs = [new(itemId, JobKind.Check), new(itemId, JobKind.Replacement)];
+        return await Visits.RecordAsync(_sampleDate, SampleOdometerReading, jobs) switch
+        {
+            VisitSaveResult.Saved => "Visit: saved",
+            VisitSaveResult.Refused refused => $"Visit: not saved. {refused.Reason}",
+            VisitSaveResult.NotSaved notSaved => $"Visit: not saved. {notSaved.Reason}",
+            _ => throw new UnreachableException(),
+        };
+    }
+
+    // The old lists stay until both new ones are there, so the page never shows one without the other.
+    private async Task ReadListsAsync()
+    {
+        ItemListResult items = await ItemList.ListAsync(_closed);
+        VisitListResult visits = await Visits.ListAsync(_closed);
+
+        _notReadReason = (items as ItemListResult.NotRead)?.Reason ?? (visits as VisitListResult.NotRead)?.Reason;
+        _items = (items as ItemListResult.Read)?.Items;
+        _visits = (visits as VisitListResult.Read)?.Visits;
+    }
+
+    private string Describe(VisitView visit)
+    {
+        string jobs = string.Join(", ", visit.Jobs.Select(job => $"{job.Kind} of {NameOf(job.ItemId)}"));
+        return string.Create(CultureInfo.InvariantCulture, $"{visit.Date:yyyy-MM-dd}, {visit.OdometerReading} km: {jobs}");
+    }
+
+    private string NameOf(Guid itemId)
+    {
+        return _items?.FirstOrDefault(item => item.Id == itemId)?.Name ?? $"unknown item {itemId}";
+    }
+}

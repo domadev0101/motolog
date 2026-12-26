@@ -6,8 +6,10 @@ A motorcycle service log. Blazor Web App on .NET 10, Interactive Server render m
 
 - `src/MotoLog.Web`: the Blazor Web App (UI components live under `Components/`).
 - `tests/MotoLog.Web.Tests`: component tests (xUnit v3 + bUnit).
+- `tests/MotoLog.Modules.Tests`: the Coder's tests of the modules (xUnit v3 + EF Core with SQLite).
 - `tests/MotoLog.ArchitectureTests`: architecture rules (xUnit v3 + ArchUnitNET).
-- `src/MotoLog.Modules.{MotorcycleState,DocumentIntake,History,Reminders}`: domain module skeletons (one public type in `Contracts`, one internal type each; no features yet).
+- `tests/MotoLog.AcceptanceTests`: the Tester's acceptance tests, through the module contracts, the pages and the running app (xUnit v3, bUnit, Playwright).
+- `src/MotoLog.Modules.{MotorcycleState,DocumentIntake,History,Reminders}`: the domain modules. MotorcycleState and History store their data in `Storage/` (EF Core with SQLite); DocumentIntake and Reminders are still skeletons.
 
 ## Commands
 
@@ -18,6 +20,8 @@ dotnet restore MotoLog.slnx --locked-mode
 dotnet build MotoLog.slnx --no-restore -warnaserror
 dotnet test --solution MotoLog.slnx --no-build
 ```
+
+On a machine without a browser, such as the server, add `--filter-not-trait "Category=Browser"` to the last command and report the result as "without browser tests". CI runs all tests.
 
 Single project:
 
@@ -62,6 +66,7 @@ The rules AR1 to AR9 and invariants INV1 to INV9 are in [docs/domain/model-rules
 - No secrets, no personal data, no real vehicle data anywhere in the repo. Use obviously fake sample data.
 - Do not commit or push; the maintainer commits.
 - Create and change files with the editor tools, not with scripts run through the shell.
+- The only exception: `dotnet-ef` may generate migration files, and only those. The diff is reviewed before the commit.
 - Do not write or edit CI configuration (`.github/`); the maintainer owns it, because CI is the gate that checks the work.
 - Acceptance and architecture tests (`tests/*.AcceptanceTests`, `tests/*.ArchitectureTests`) are written before the code and are read-only for whoever writes the code. If one looks wrong, stop and ask.
 - Never change, skip or weaken a test or an architecture rule to make the build green. If a rule looks wrong, stop and ask.
