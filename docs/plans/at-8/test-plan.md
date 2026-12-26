@@ -126,7 +126,7 @@ Count: phase 1: 0 by the Tester, 2 by the Coder. Phase 2: 8. Phase 3: 11, and T8
 - **What the fakes do not prove:** that the way a real failure is caused works on the real storage, above all the failing second job in T10, because the tables do not exist yet. They also do not prove that the real page is connected correctly. The Coder's second proof and T26 to T28 cover this.
 - The other tests get proof 1 from the Tester, and proof 3 where the plan asks for it (T7, T17, T18).
 - **T30 and T31 were written after the code**, so they are green from the start and proof 1 is not possible. They were seen red against a wrong `StorageStartUp.cs` in a temporary copy of the repository, one fault at a time. The maintainer of the repository ran this proof, not the Tester, with the Tester's test files; only T30 and T31 were run. On the good code all 3 cases were green.
-  1. The answer of History is ignored: only T30 is red, `The page does not say "The data cannot be opened"`. The page showed empty Items and Visits and the save button.
+  1. The answer of History is ignored: only T30 is red, `The page does not say "The data cannot be opened"`. The page showed empty Items, the stored visit and the save button.
   2. History starts first: only T30 is red, `MotorcycleState did not create its tables, so it was not started.`
   3. The error of the folder is not caught: only T31 is red, in both cases, `The app did not start: The app stopped during its start.`, once with `DirectoryNotFoundException` and once with `UnauthorizedAccessException`.
   4. Only `IOException` is caught: only T31 is red, and only without write permission, with `UnauthorizedAccessException`.
