@@ -161,6 +161,7 @@ Decisions of the expert made after the interview. Mark: `stated` = given by her 
 | 2026-12-25 | 8. The order of the jobs is part of the visit and comes back unchanged. | expert, `stated`; made while building the storage of data, docs/plans/at-8/test-plan.md, D13 |
 | 2026-12-27 | 9. An agreement is closed only by a job dated later than the day the agreement was made. The same holds after a visit correction. Replaces "on or after" in decision 2. Reason for the question: the invoice of the very visit at which the mechanic said "come back in two months" would have closed the new agreement at once. | expert, `accepted` (option a); PRD update session |
 | 2026-12-27 | 10. A replacement also counts as a check: the check's due point is counted from the later of two dates, the last replacement or the last check. A check never moves the replacement's due point. | expert, `accepted` (option a); PRD update session |
+| 2026-12-27 | 11. An agreement moves only the due point of the kind of job it is about. An agreement to check leaves the replacement's due point visible; an agreement to replace leaves the check's due point visible. | expert, `accepted` (option a); review of 2026-12-22, round 2, DF1 |
 
 Open after these decisions:
 

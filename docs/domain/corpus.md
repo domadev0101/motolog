@@ -99,7 +99,7 @@ An entry marked "superseded" stays for the record and is not evidence for the cu
 | C91 | "The same invoice added twice does not create a second visit." | prd.md, R6, earlier version; superseded by C209 |
 | C92 | "An item (e.g. brake pads, tyres) can be marked as judged by the mechanic or by wear." | prd.md, R8 |
 | C93 | "based on the latest known odometer reading and today's date" | prd.md, R9 |
-| C94 | "The agreed date then appears as the item's next due point." | prd.md, R10 |
+| C94 | "The agreed date then appears as the item's next due point." | prd.md, R10, earlier version; superseded by C212 and C213 |
 | C95 | "the agreement is closed and the item goes back to its rule, or to "judged by the mechanic" if it has none" | prd.md, R10, earlier version; superseded by C210 |
 | C96 | "Until R17 exists, "start of the season" is entered as an approximate date." | prd.md, R10 |
 | C97 | "the rhythm and the behaviour for distance-based due points are open" | prd.md, R12 |
@@ -217,3 +217,5 @@ An entry marked "superseded" stays for the record and is not evidence for the cu
 | C209 | "The same invoice (same invoice number and workshop, possibly also the date, Q15) does not create a second visit" | prd.md, R6, version of 2026-12-27; replaces C91 |
 | C210 | "While the agreement is closed, the item goes back to its rule, or to "judged by the mechanic" if it has none" | prd.md, R10, version of 2026-12-27; replaces C95 |
 | C211 | "the agreement remembers only the day it was made, not the visit that closed it" | expert answer, 2026-12-27, `accepted` (translated from Polish; she chose option (a) as worded by the Architect); replaces that part of C184; an odometer reading from a visit still remembers its visit |
+| C212 | "An agreement moves only the due point of the kind of job it is about. An agreement to check leaves the replacement's due point visible; an agreement to replace leaves the check's due point visible." | interview.md, Later answers, decision 11; expert, 2026-12-27, `accepted`; replaces C94 |
+| C213 | "The agreed date then appears as the item's next due point for that kind of job only; the due point of the other kind stays visible" | prd.md, R10, version of 2026-12-27; replaces C94 |
