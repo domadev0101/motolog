@@ -1,122 +1,124 @@
 # Plan: AT-41, One damaged value in the data is reported, not a broken page
 
-Status: Proposed, 2026-12-27
+Status: Proposed, 2026-12-27 (changed after review round 1)
 
-- Research: [research.md](research.md). Source: finding M3 in [the code review of AT-8](../at-8/code-review.md)
+- Research: [research.md](research.md). Review: [review.md](review.md). Source: finding M3 in [the code review of AT-8](../at-8/code-review.md)
 - Decision records: [ADR 0001](../../adr/0001-model-boundaries.md), [ADR 0002](../../adr/0002-work-without-coverage.md). Model rules: [model-rules.md](../../domain/model-rules.md)
 - Route: full, because two modules change
 
 ## In short
 
 - After the last phase, one damaged value in the data of History or MotorcycleState gives "not read" with a reason and a log entry. The app keeps running and the file is not changed.
-- Phase 1: History, with the riskier part: records that do not fit together. Phase 2: MotorcycleState.
-- Each module reads its tables in one place, which checks every stored value. Later queries use the checked records, not SQL of their own.
-- A mistake in the code is never reported as damaged data.
-- To accept with this plan: PD5 to PD11, chosen by the plan.
-- Biggest risk: a mistake in the hand-written SQL gives "not read" with the reason "unexpected error", as any database error does today.
+- Before a read, each module runs one check query on its own tables. If it finds nothing, today's EF Core read runs unchanged.
+- Phase 1: History, also with records that do not fit together. Phase 2: MotorcycleState.
+- Biggest risk: a later read that does not go through the check. One shared way to read makes this harder; only the code review can stop it.
 - Not done: repairing data, and judging whether a readable value makes sense.
 
 ## Decisions
 
 | ID | Choice | Chosen option | Why | Decided by | To carry to requirements |
 | --- | --- | --- | --- | --- | --- |
-| PD1 | What counts as damaged data | Only what the module's own check of a stored value finds, reported with its own error type | A mistake in the code stays visible | decision maker | no |
+| PD1 | What counts as damaged data | Only what the module's own check finds, reported with its own error type | A mistake in the code stays visible | decision maker | no |
 | PD2 | New fields | A test fails when a stored column has no check | Nobody has to remember it | decision maker | no |
 | PD3 | Records that do not fit together | A job without its visit and a visit without a job give "not read" with a reason | Otherwise a lost job is left out silently | decision maker | no |
 | PD4 | Sense of a readable value, for example a negative odometer reading | Not checked | There is no rule for it; it would be a new requirement | decision maker | no |
-| PD5 | How the stored values are read | One hand-written `SELECT` per module, values taken as SQLite holds them | See "Why not through EF Core" | plan | no |
-| PD6 | How later queries read | From the checked records of the module, filtered in memory | See "How later queries read" | plan | no |
-| PD7 | Check for PD3 | A `FULL JOIN` of visits and jobs in the same `SELECT` | No second query, so no save can fall between two reads | plan | no |
-| PD8 | Place of the check | A small copy in `Storage` of each module | A shared project would need a change of the module rules | plan | no |
-| PD9 | Reason and log | Reason: a stored record is damaged and cannot be read. Log: table and column, never the value | The value can be personal data | plan | no |
-| PD10 | Strictness | Only the form the app writes itself: identifier and date as text in one fixed format, number as an integer in range, kind by its exact name | A looser check lets damage through, for example the kind "7" | plan | no |
-| PD11 | New read operations | The guard also fails when a contract gets an operation that it does not know as reading or writing | Otherwise a new query could go past the check unseen | plan | no |
+| PD5 | How damage is found | One check query per module in `Storage`, then the EF Core read unchanged | No hand-written reading of records | decision maker (1B) | no |
+| PD6 | How reads call the check | Through one method per module that checks first and only then runs the read | See "How later queries read" | plan | no |
+| PD7 | Check for PD3 | Two more conditions in the same check query | No second query | plan | no |
+| PD8 | Place of the check | A separate one in `Storage` of each module | A shared project would need a change of the module rules | plan | no |
+| PD9 | Reason and log | Reason: a stored record is damaged and cannot be read. Log: every damaged place as `table.column`, or the name of the PD3 condition; never a stored value | The value can be personal data | plan | no |
+| PD10 | Strictness | Only the form the app writes, see "Accepted form of each column" | A looser check lets damage through | decision maker (2A) | no |
+
+### Accepted form of each column
+
+Everything else in the column is damaged data, also an empty value (NULL). Sources: the two migrations, `VisitConfiguration.cs:28-29`, `Visit.cs:46`, `JobKind.cs:6-13`, and [data types of Microsoft.Data.Sqlite](https://learn.microsoft.com/dotnet/standard/data/sqlite/types).
+
+| Column | SQLite type of the value | Accepted content | Damaged, for example |
+| --- | --- | --- | --- |
+| `MotorcycleState_Items.Id`, `History_Visits.Id`, `History_Jobs.VisitId`, `History_Jobs.ItemId` | text | 36 characters, groups of 8-4-4-4-12 joined by `-`, only `0-9` and `A-F` in upper case | lower case, braces, no hyphens, 16 bytes |
+| `MotorcycleState_Items.Name` | text | any text, also empty, because `AddAsync` accepts it (`ItemList.cs:14-16`) | bytes |
+| `History_Visits.Date` | text | `yyyy-MM-dd`, 10 characters, a real day from `0001-01-01` to `9999-12-31` | `2001-02-30`, `0000-01-01`, a date with a time, a number |
+| `History_Visits.OdometerReading` | integer | -2147483648 to 2147483647 (`int`); a negative number is accepted (PD4) | `2147483648`, `12.5`, `abc` |
+| `History_Jobs.Position` | integer | 0 to 2147483647; gaps are not checked | -1, text |
+| `History_Jobs.Kind` | text | exactly `Replacement` or `Check` | `Repair`, `check`, `0`, `7` |
+
+Upper case in identifiers is the one point that the code and the documentation do not state directly. The [official conversion of old identifiers](https://learn.microsoft.com/ef/core/what-is-new/ef-core-3.x/breaking-changes) builds them with `hex()`, which gives upper case. SQLite compares text with regard to case by default ([collation](https://learn.microsoft.com/dotnet/standard/data/sqlite/collation)), so an identifier in lower case would not be found by a query either. Step 1 of phase 1 confirms it on a saved record; if it is not so, stop and correct this table first.
 
 ### Why not through EF Core
 
-The check has to see what SQLite really holds: the type and the content. SQLite ties the type to the value, not to the column, and a read as `object` returns that type ([data types](https://learn.microsoft.com/dotnet/standard/data/sqlite/types)). EF Core asks for a .NET type, so the value is converted before our code sees it.
+The records are read through EF Core, as today. Only the check is SQL, because it has to see the type and content that SQLite really holds. EF Core asks for a .NET type and gets a value that is already converted: text in the odometer reading arrives as 0 (trial of the decision maker, see [review.md](review.md)).
 
-**Rejected: a value converter for each property in the EF Core mapping.** It is the simplest variant that keeps PD1: the converter checks the value and throws our error, and every LINQ query gets the check without any SQL. That is a real advantage. Reasons against it:
+**Rejected: value converters in the EF Core mapping.** This is the simplest variant without SQL, and every later query would get it for free. But a converter also gets the converted value, so that damage stays invisible, and it sees one value at a time, so PD3 would need a separate query anyway.
 
-1. It gets the value already converted. By the assumptions in the research, a text in the odometer column arrives as 0 and bytes in a name arrive as some text. The damage is then invisible, and the guard of PD2 cannot work for every column.
-2. To see the odometer reading as text, the mapping of the column has to change. That can require a migration; this was not checked.
-3. It sees one value at a time, so PD3 needs a separate query anyway.
-
-Saving stays in EF Core, and so do the tables and migrations. **If the red tests of phase 1 show that reason 1 is wrong, stop and return to the decision maker:** the converter is then the better choice.
+**Rejected after the review: a hand-written reader of the records** (the first version of this plan). It needs its own mapping and grouping, and SQL that grows with every query (PF5).
 
 ### How later queries read
 
-- Each module has one internal reader in `Storage`. It is the only place that reads the module's tables, and the only place with SQL for them. It returns whole checked records.
-- A later query, for example "when was this item last replaced or checked" in AT-1, takes the records from the reader and filters them with ordinary LINQ in memory. It has no SQL and no check of its own.
-- A new field adds one column to the `SELECT` and one check. A new table adds one `SELECT` to the reader, not one to every query.
-- A change of a stored record also starts from the reader, not from an EF Core query. Saving a new record does not read and stays as it is.
-- One damaged record stops every query of that module. This follows from the third criterion: no answer may leave it out silently.
-- Limit: every query reads all records of the module. This suits the data of one person. Files such as invoice photos (AT-16) must not go through the reader. If reading becomes noticeably slow, the reader gets a filter as a parameter; the check stays in it.
+- Each module gets one internal method in `Storage` for reading. It opens the context, runs the check query and, only when nothing is damaged, runs the read it was given. The read is ordinary EF Core LINQ, with no SQL.
+- `ListAsync` of both modules uses it from this issue on. A later read, for example "when was this item last replaced or checked" in AT-1, is one more LINQ query passed to the same method.
+- A change of a stored record also starts with a read through this method. Saving a new record does not read and stays as it is.
+- To make it hard to miss: a comment at the `DbSet` of each context says that reads go through this method, and the code review looks for a read of the context anywhere else in `Storage`. No test stops such a read: the guard for new operations was rejected (3B).
+- A new field or table adds conditions to the check query. The guard of PD2 fails until they are there.
+- One damaged record stops every read of its module. This follows from the third criterion.
 
 ### Cost of every read
 
-- History: still one query. `FULL JOIN` looks up the jobs of each visit by the primary key, which starts with `VisitId`, and then goes once more through the jobs to find those without a visit. The added work grows with the number of jobs.
-- MotorcycleState: no added query or pass.
-- Both: one check per value in memory. For the data of one person this should not be noticeable; it was not measured.
+- One more query. It goes through all rows of the module's tables and looks up each job's visit and each visit's jobs by primary key. The cost grows with the number of records, also when the read itself needs only a few.
+- Reported by the decision maker for History, not repeated here: 11 ms with 2000 visits and 6000 jobs. For the data of one person that is not noticeable.
+- The check and the read are two statements without a shared transaction. A save of the app between them writes only good data. A default transaction takes the write lock, so it is not added: reading has to work on a file without write permission, as an existing test requires.
+- If a table becomes large or the check slow, decide again then. Files such as invoice photos (AT-16) would make the tables heavy.
 
 ## Phases
 
-"Full check" is as in [the plan of AT-8](../at-8/plan.md#phases): restore in locked mode, build with `-warnaserror`, all tests, each with exit code 0. On the server the browser tests are left out and the result is reported as "without browser tests". CI runs all.
+"Full check" is as in [the plan of AT-8](../at-8/plan.md#phases). On the server the browser tests are left out and the result is reported as "without browser tests"; CI runs all.
 
-Each phase is two commits: the red tests of the Tester, then the code of the Coder. Names and details of the tests belong to the test plan. The next phase starts when CI is green.
+Each phase is two commits: the red tests of the Tester, then the code and tests of the Coder. Names and details of tests belong to the test plan. Phase 2 starts when CI is green.
 
 ### Phase 1. Damaged data in History is reported
 
-Files, by the Tester:
-- `tests/MotoLog.AcceptanceTests/`: tests of damaged visits and jobs, and the guard for stored columns, for History.
-- `tests/MotoLog.Modules.Tests/`: the test that a mistake in the code is not reported as damaged data. The module's internals are already visible there.
+Files, by the Tester, in `tests/MotoLog.AcceptanceTests/`:
+- Tests of damaged visits and jobs, and the guard for stored columns, for History.
+- `LogRecorder.cs`: also keeps the text and the exception of an entry, so that a test can look for a place and for a planted value.
 
-Files, by the Coder, in `src/MotoLog.Modules.History/Storage/`:
-- A new reader of visits with their jobs, a new check of stored values, and a new error type for damaged data. All internal.
-- `Visits.cs`: `ListAsync` uses the reader; `RecordAsync` does not change.
-- `StorageFailure.cs`: the new error type is a known failure with its own reason.
+Files, by the Coder:
+- `src/MotoLog.Modules.History/Storage/`: the check query with the method for reading, and the error type for damaged data (new, internal). `Visits.cs`: `ListAsync` passes its LINQ query, unchanged, to that method. `StorageFailure.cs`: the reason for the new error type. `HistoryContext.cs`: the comment.
+- `tests/MotoLog.Modules.Tests/`: the test that a mistake in the code is not reported as damaged data (4B).
 
 Steps:
-1. Tester: write the red tests of the gate and record what each damaged column gives today. This answers the assumptions of the research.
-2. Tester: if text in the odometer reading is already refused today and bytes in a text column too, stop (see "Why not through EF Core").
-3. Tester: write the guard. It takes the tables and columns from the database file, puts bytes instead of the value into one column at a time, with foreign keys off, and expects "not read". A table without a row fails the guard. The list of migrations and the migration lock are left out.
-4. Coder: write the reader with one constant `SELECT` and `FULL JOIN`, over the connection of the module's own context. If SQLite does not support the join, stop and ask.
-5. Coder: check every value by PD10, and a missing visit or job by PD3. Only these checks throw the new error type.
-6. Coder: turn the new error type into "not read" with the reason and the log entry of PD9. No other exception is added to the filter.
-7. Coder: run the second proofs of the gate and put the failure texts in the pull request.
+1. Tester: save a record, look at the stored values and confirm the table of accepted forms.
+2. Tester: write the red tests of the gate.
+3. Tester: write the guard. It takes the tables and columns from the database file, puts bytes into one column at a time, with foreign keys off, and expects "not read" and that column in the log. A table without a row fails the guard. The list of migrations and the migration lock are left out.
+4. Coder: write the check query. It returns every damaged place, not only the first, and no stored value. The names of the kinds come from `JobKind`, not from a second list.
+5. Coder: write the method for reading, use it in `ListAsync`, and turn the new error type into "not read" with the reason and the log entry of PD9. The filter of `catch` accepts no other new exception.
+6. Coder: write the test of PD1, run the second proofs and put the failure texts in the pull request.
 
 Gate:
 - Seen red first: an unknown kind of job ends in an exception instead of "not read".
-- Each of these gives "not read" with a reason and a log entry of the module: a kind that is an unknown name; the kind "7"; an identifier and a date that cannot be parsed; text in the odometer reading; a job without its visit; a visit without a job.
+- Each of these gives "not read": the kinds `Repair`, `check`, `0` and `7`; an identifier and a date that cannot be parsed; the day `2001-02-30`; text and `2147483648` in the odometer reading; a job without its visit; a visit without a job.
+- In each case the reason says that a stored record is damaged, and is not the general "unexpected error". The log of the module names the table and column, or the PD3 condition. No log entry holds the planted value, also not inside an exception.
 - In each case the file is the same, byte for byte, before and after the read, and after the value is put right the same running module reads the full list.
-- An `InvalidOperationException` that does not come from the check leaves `ListAsync` as it is. Second proof: catch every exception in `ListAsync`; this test fails.
-- The guard passes for every column of History. Second proofs: take away the check of one column, and add a column that the reader does not know; the guard fails both times and names the column. Add an operation to the contract; the guard fails and names it.
-- The existing tests of History pass unchanged, above all a visit read back unchanged with its jobs in order. Full check passes.
-- The diff has no change in migrations, contracts, packages or project files.
+- The guard passes for every column of History. Second proofs: take away the check of one column, once an ordinary one and once `History_Jobs.VisitId`, and add a column that the check does not know. The guard fails each time and names the column.
+- Every kind in `JobKind` can be saved and read back. A negative odometer reading is read.
+- An `InvalidOperationException` that does not come from the check leaves `ListAsync` as it is (the Coder's test). The code review confirms that the check and the method for reading have no `catch`, and that `ListAsync` catches only the errors of the database and the new type.
+- The existing tests pass unchanged. Full check passes. The diff has no change in migrations, contracts, packages or project files.
 
 Way back: revert both commits. No stored data changes; a damaged value breaks the page again.
 
 ### Phase 2. Damaged data in MotorcycleState is reported
 
-Files, by the Tester:
-- `tests/MotoLog.AcceptanceTests/`: tests of damaged items; the guard also covers MotorcycleState.
-- `tests/MotoLog.Modules.Tests/`: the test of a mistake in the code, for this module.
-
-Files, by the Coder, in `src/MotoLog.Modules.MotorcycleState/Storage/`:
-- A new reader of items, check of stored values and error type, as in phase 1.
-- `ItemList.cs`: `ListAsync` uses the reader; `AddAsync` does not change. `StorageFailure.cs`: as in phase 1.
+Files: as in phase 1, for `src/MotoLog.Modules.MotorcycleState/Storage/` (`ItemList.cs`, `StorageFailure.cs`, `MotorcycleStateContext.cs` and the new files). The Tester adds tests of damaged items and extends the guard; the Coder adds the test of PD1.
 
 Steps:
 1. Tester: write the red tests of the gate and extend the guard.
-2. Coder: write the reader, the check and the answer as in phase 1. There is no join here.
+2. Coder: write the check query, the method for reading and the test of PD1 as in phase 1. PD3 does not apply here.
 3. Coder: run the second proofs and put the failure texts in the pull request.
 
 Gate:
 - Seen red first: an identifier that cannot be parsed ends in an exception instead of "not read".
-- An identifier that cannot be parsed and bytes instead of a name each give "not read" with a reason and a log entry; the file is unchanged, and the module reads again after the value is put right.
-- The guard and the test of a mistake in the code pass for both modules, with the same second proofs as in phase 1.
-- The existing page test for a list that is not read passes unchanged for both lists: the page shows the reason and no lists.
-- Full check passes, in CI with the browser tests. The diff has no change in migrations, contracts, packages or project files.
+- An identifier that cannot be parsed and bytes instead of a name each give "not read", with the same proof of reason, log, unchanged file and later read as in phase 1. An empty name is read.
+- The guard passes for every column of both modules; second proof: take away the check of the name.
+- The test and the review check of PD1 are as in phase 1.
+- The existing page test for a list that is not read passes unchanged for both lists. Full check passes, in CI with the browser tests. The diff has no change in migrations, contracts, packages or project files.
 
 Way back: revert both commits. History keeps its check from phase 1.
 
@@ -124,38 +126,48 @@ Way back: revert both commits. History keeps its check from phase 1.
 
 | Criterion | Phase | Check |
 | --- | --- | --- |
-| Given a stored visit has an unknown kind of job, when the visits are read, then the answer is "not read" with a reason, a log entry is written and the app keeps running. | 1 | The tests of an unknown name and of "7"; the same module reads again after the value is put right |
+| Given a stored visit has an unknown kind of job, when the visits are read, then the answer is "not read" with a reason, a log entry is written and the app keeps running. | 1 | The tests of unknown kinds; the same module reads again after the value is put right |
 | Given a stored item has a value that cannot be read, when the items are read, then the answer is the same: "not read" with a reason, a log entry, and the app keeps running. | 2 | The tests of a damaged identifier and name; the existing page test |
-| In both cases the data file is not changed, and no list is shown that silently leaves the damaged record out. | 1, 2 | The file compared byte for byte; the tests of a job without its visit and a visit without a job; the guard for every column |
+| In both cases the data file is not changed, and no list is shown that silently leaves the damaged record out. | 1, 2 | The file compared byte for byte; the tests of PD3; the guard for every column |
 
 ## Rules and invariants touched
 
-- **AR1, AR7:** no shared code between modules and no new dependency. Guard: the tests of these rules.
-- **AR4:** new types are internal, and each reader names only its own tables. Guard: the AR4 tests and `StoredDataOwnershipTests`.
+- **AR1, AR4, AR7:** new types are internal, each check names only its own tables, no shared code. Guard: the tests of these rules and `StoredDataOwnershipTests`.
 - **AR8:** the contracts and Web do not change. Guard: the AR8 tests.
-- **EF Core and SQLite only in `Storage`:** the readers are there. Guard: `StorageRules`.
-- **R4, a visit has at least one job:** now also checked at reading. Guard: phase 1.
-- **Invariants INV1 to INV9:** none is touched.
+- **EF Core and SQLite only in `Storage`:** the check is there. Guard: `StorageRules`.
+- **R4, a visit has at least one job:** now also checked before reading. **INV1 to INV9:** none is touched.
 
 ## Not doing
 
 - Repairing damaged data and restoring it from a backup: AT-11.
-- Showing the undamaged records next to a message: the third criterion asks for no silent gap, and a partial list would be a new decision.
-- Checking the data at start-up, and checks across modules, for example a job for an item that does not exist.
+- Showing the undamaged records next to a message; this would be a new decision.
+- Checking at start-up, and checks across modules, for example a job for an item that does not exist.
+- Finding a record or a last job that was removed completely; nothing in the data shows it.
 - Queries for AT-1; this plan only says how they read.
 - Changes in `context/`, `docs/domain/` and `docs/reviews/`: AT-40 works there.
 
 ## Risks
 
-1. A mistake in the SQL gives an `SqliteException`, so "not read" with the reason "unexpected error", not "damaged". It is in the log but does not break the page. The tests of a correct read catch it (phases 1 and 2).
-2. The check is stricter than what the app writes, so good data is called damaged. The existing tests of a record read back unchanged show it (phases 1 and 2).
-3. The guard proves that every column has a check of its type, not that the content is checked. A new field with its own format also needs its own test (from AT-1 on).
-4. A later query uses EF Core directly and goes past the reader. PD11 makes a new contract operation visible, but only a review sees such a query inside an existing operation (from AT-1 on).
+1. A mistake in the check query gives an `SqliteException`, so "not read" with the reason "unexpected error". The tests of a correct read catch it (phases 1 and 2).
+2. The check refuses something the app writes, so good data is called damaged and all reads of the module stop; one identifier in another form is enough (accepted, 2A). The tests of saved and read records show the first case (phases 1 and 2).
+3. The guard proves a check of the type for every column, not of the content. A new field with its own format also needs its own test (from AT-1 on).
+4. A later read uses the context directly and goes past the check. Only the code review sees it (from AT-1 on).
 
 ## Open questions
 
-None that blocks a phase.
+None.
 
 ## Review log
 
-No review yet.
+Round 1, 2026-12-27.
+
+| Finding | Changed or rejected | Where or why |
+| --- | --- | --- |
+| PF1 | changed | The check returns every damaged place, and the guard expects the damaged column in the log. Second proof also with `VisitId`: phase 1, steps 3 and 4, gate |
+| PF2 | changed | "Accepted form of each column"; the gate of phase 1 has `0`, `check` and `2147483648` |
+| PF3 | changed | PD9; the gate checks the reason, the place in the log and that no planted value is there; `LogRecorder.cs` keeps the text and the exception |
+| PF4 | changed | Gate of both phases: no `catch` in the check and the method for reading, confirmed by the code review |
+| PF5 | changed, by decision 1B | PD5 to PD7, the three sections after the table of forms, steps, gates and risks; no hand-written reader and no `FULL JOIN` |
+| PF6 | changed, by decision 4B | The test of PD1 is in the Coder's files and steps; the code review guards PD1 |
+| PF7 | changed, by decision 3B | PD11, its second proof and its part of the risk are removed; what remains is stated in risk 4 |
+| PF8 | not changed, by decision 2A | The strict form stays and its effect is accepted: risk 2 |
