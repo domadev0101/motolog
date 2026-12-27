@@ -53,7 +53,7 @@ Keep every rule positive on the current code (it must match real types) so it ca
 
 ## Module rules
 
-The rules AR1 to AR9 and invariants INV1 to INV9 are in [docs/domain/model-rules.md](docs/domain/model-rules.md); do not copy them here. Tests for AR1 to AR5 and AR7 to AR9 are in `tests/MotoLog.ArchitectureTests` (`ModuleBoundaryRules`, `ProjectReferenceRules`, `ModuleLoadingRules`); AR6 and the invariants are written together with the feature.
+The rules AR1 to AR9 and invariants INV1 to INV11 are in [docs/domain/model-rules.md](docs/domain/model-rules.md); do not copy them here. Tests for AR1 to AR5 and AR7 to AR9 are in `tests/MotoLog.ArchitectureTests` (`ModuleBoundaryRules`, `ProjectReferenceRules`, `ModuleLoadingRules`); AR6 and the invariants are written together with the feature.
 
 - Allowed dependencies (section 4): DocumentIntake -> MotorcycleState, History; History -> MotorcycleState; Reminders -> MotorcycleState, History; Web -> all four, contracts only. MotorcycleState depends on nothing. Everything else is forbidden.
 - The one table is `ModuleTable.cs`; forbidden directions are computed from it. A new module needs a table row, a project reference only where the table allows it, and a line in `ArchitectureFixture`; add the dependency to section 4 first (the expert decides).
