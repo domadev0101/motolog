@@ -1,6 +1,8 @@
 # Corpus: MotoLog
 
-Sources: context/interview.md (interview notes, confirmed by the expert), context/prd.md (PRD, reviewed by the expert), expert answers given during Event Storming, during model design and during the design of the model rules (translated from Polish).
+Sources: context/interview.md (interview notes, confirmed by the expert, with her "Later answers"), context/prd.md (PRD, reviewed by the expert), expert answers given during Event Storming, during model design, during the design of the model rules and during the document update of 2026-12-27 (translated from Polish).
+
+An entry marked "superseded" stays for the record and is not evidence for the current model. Entries C192 to C205 quote the wording of the notes or of the PRD, not the expert's own words.
 
 | ID | Quote | Source |
 | --- | --- | --- |
@@ -88,17 +90,17 @@ Sources: context/interview.md (interview notes, confirmed by the expert), contex
 | C82 | "Assumption: she sets and changes the roadworthiness test rule herself like any other rule" | interview.md, Open questions (still open) |
 | C83 | "Whether the manufacturer's km columns (1–48) are useful for reference; she is unsure." | interview.md, Open questions (still open) |
 | C84 | "A part, fluid or task the history and deadlines refer to" | prd.md, Glossary (Item) |
-| C85 | "a distance interval, a time interval, or both, counted from the last time the item was done, with a source (manufacturer, own rule, mechanic, law)" | prd.md, Glossary (Rule) |
+| C85 | "a distance interval, a time interval, or both, counted from the last time the item was done, with a source (manufacturer, own rule, mechanic, law)" | prd.md, Glossary (Rule), earlier version; superseded by C206 |
 | C86 | "The order in which visits were added does not matter." | prd.md, R1 |
-| C87 | "Besides visits created from invoices (R6), the rider can record a visit by hand" | prd.md, R4 |
-| C88 | "each with an item, a kind (replacement, check, installation, repair, upgrade), an optional result for checks, and a cost." | prd.md, R4 |
+| C87 | "Besides visits created from invoices (R6), the rider can record a visit by hand" | prd.md, R4, earlier version; superseded by C207 |
+| C88 | "each with an item, a kind (replacement, check, installation, repair, upgrade), an optional result for checks, and a cost." | prd.md, R4, earlier version; superseded by C208 |
 | C89 | "The rider can attach a photo of the invoice to a visit and view it later." | prd.md, R5 |
 | C90 | "nothing is saved until she confirms" | prd.md, R6 |
-| C91 | "The same invoice added twice does not create a second visit." | prd.md, R6 |
+| C91 | "The same invoice added twice does not create a second visit." | prd.md, R6, earlier version; superseded by C209 |
 | C92 | "An item (e.g. brake pads, tyres) can be marked as judged by the mechanic or by wear." | prd.md, R8 |
 | C93 | "based on the latest known odometer reading and today's date" | prd.md, R9 |
-| C94 | "The agreed date then appears as the item's next due point." | prd.md, R10 |
-| C95 | "the agreement is closed and the item goes back to its rule, or to "judged by the mechanic" if it has none" | prd.md, R10 |
+| C94 | "The agreed date then appears as the item's next due point." | prd.md, R10, earlier version; superseded by C212 and C213 |
+| C95 | "the agreement is closed and the item goes back to its rule, or to "judged by the mechanic" if it has none" | prd.md, R10, earlier version; superseded by C210 |
 | C96 | "Until R17 exists, "start of the season" is entered as an approximate date." | prd.md, R10 |
 | C97 | "the rhythm and the behaviour for distance-based due points are open" | prd.md, R12 |
 | C98 | "For a booked visit the rider is reminded before it and can stop further reminders." | prd.md, R13 |
@@ -183,15 +185,37 @@ Sources: context/interview.md (interview notes, confirmed by the expert), contex
 | C177 | "b" | expert answer, 2026-12-16 (chose option (b), one combined "book a visit" reminder a day, as worded by the Architect, not her own words) |
 | C178 | "yes" | expert answer, 2026-12-16 (agreement to the Architect's proposal of the aggregates "Booking", "InvoiceReview" and "ItemListReview", not her own words) |
 | C179 | "an item with a rule but without a known last replacement or check never looks current: it shows 'no data', separately from the current items, until I give when it was last done" | expert answer, 2026-12-16 (translated from Polish; model rules review) |
-| C180 | "if an agreement with the mechanic was closed by a wrongly matched job, the agreement opens again after the visit is corrected" | expert answer, 2026-12-16 (translated from Polish; model rules review) |
+| C180 | "if an agreement with the mechanic was closed by a wrongly matched job, the agreement opens again after the visit is corrected" | expert answer, 2026-12-16 (translated from Polish; model rules review); narrowed by C197: it stays closed when another job fulfils it |
 | C181 | "a visit correction also corrects the odometer reading of that visit, and the latest reading and the state are recalculated; the old, wrong value stops counting" | expert answer, 2026-12-16 (translated from Polish; model rules review) |
 | C182 | "check the same invoice at upload and a second time at confirmation, because two copies can wait for review and the number may have been misread" | expert answer, 2026-12-16 (translated from Polish; model rules review) |
 | C183 | "Motorcycle state remembers only the last time done and cannot ask History (AR2), so at HS20 record what the correction must carry; the technical way stays open" | expert answer, 2026-12-16 (translated from Polish; model rules review) |
-| C184 | "the correction carries, for every affected item separately, the last remaining replacement and the last remaining check (each or 'none'), the corrected odometer reading and the visit identifier; a closed agreement remembers the identifier of the visit that closed it, and an odometer reading from a visit remembers which visit it came from; therefore the ordinary command 'Record jobs done' also carries the visit identifier; it is only an identifier given by the sender, Motorcycle state never asks History about it, so AR2 stays in force" | expert answer, 2026-12-16 (translated from Polish; she chose option (a) as worded by the Architect and stated it in her own words) |
-| C185 | "yes: the agreement opens again when, after the correction, the visit that closed it no longer holds the agreed job, that is the same item and the same kind (replacement or check); the mere fact that the visit still exists or has another job for this item is not enough" | expert answer, 2026-12-16 (translated from Polish; model rules review) |
+| C184 | "the correction carries, for every affected item separately, the last remaining replacement and the last remaining check (each or 'none'), the corrected odometer reading and the visit identifier; a closed agreement remembers the identifier of the visit that closed it, and an odometer reading from a visit remembers which visit it came from; therefore the ordinary command 'Record jobs done' also carries the visit identifier; it is only an identifier given by the sender, Motorcycle state never asks History about it, so AR2 stays in force" | expert answer, 2026-12-16 (translated from Polish; she chose option (a) as worded by the Architect and stated it in her own words); superseded in part by C211: "a closed agreement remembers the identifier of the visit that closed it" no longer holds; extended by C196: the correction also carries the corrected date; the rest stays |
+| C185 | "yes: the agreement opens again when, after the correction, the visit that closed it no longer holds the agreed job, that is the same item and the same kind (replacement or check); the mere fact that the visit still exists or has another job for this item is not enough" | expert answer, 2026-12-16 (translated from Polish; model rules review); superseded by C197 |
 | C186 | "when I have no invoice, I give the last replacement or check by entering a visit by hand in History, as C121 and C122 already describe; no new command in Motorcycle state is needed; if I do not know the exact date or odometer reading, leave it as an open point" | expert answer, 2026-12-16 (translated from Polish; model rules review, INV9) |
 | C187 | "there is no point in keeping everything on the phone" | expert answer, 2026-12-22 (translated from Polish; a reason for her choice of option 1, the server holds all data and the phone a copy of the current state, in ADR 0002) |
 | C188 | "the history and invoices can wait for the network" | expert answer, 2026-12-22 (translated from Polish; a reason for her choice in ADR 0002) |
 | C189 | "a loss of coverage lasts about an hour, at most one day" | expert answer, 2026-12-22 (translated from Polish; a reason for her choice in ADR 0002) |
 | C190 | "only I use the app" | expert answer, 2026-12-22 (translated from Polish; a reason for her choice in ADR 0002) |
 | C191 | "without coverage, adding and confirming invoices is unavailable, and the app says why; the invoice waits for the network" | expert answer, 2026-12-22 (translated from Polish; ADR 0002) |
+| C192 | "When a check of an item is known but no replacement, "no data" is shown for the replacement only, next to the check's due point." | interview.md, Later answers, decision 1; expert, 2026-12-22, `accepted` |
+| C193 | "Only a job dated on or after the day the agreement was made may close it, so the agreement keeps the day it was made." | interview.md, Later answers, decision 2; expert, 2026-12-22, `accepted`; superseded in part by C200: "on or after" no longer holds; that the date of the job counts and that the agreement keeps the day it was made stays |
+| C194 | "A replacement also closes an agreement to check. A check does not close an agreement to replace." | interview.md, Later answers, decision 3; expert, 2026-12-22, `accepted` |
+| C195 | "Rows of the list read from the manual may be corrected and removed before she confirms the list." | interview.md, Later answers, decision 4; expert, 2026-12-22, `accepted` |
+| C196 | "The date of a confirmed visit may be corrected, and the correction carries the date." | interview.md, Later answers, decision 5; expert, 2026-12-22, `accepted` |
+| C197 | "An agreement is closed only while a job exists that fulfils it, counting kind and date; this is checked anew after every correction." | interview.md, Later answers, decision 6; expert, 2026-12-22, `accepted`; replaces C185 |
+| C198 | "A visit without any job is refused (2026-12-24), and the reason is given (2026-12-25)." | interview.md, Later answers, decision 7; expert, 2026-12-24 and 2026-12-25, `stated` |
+| C199 | "The order of the jobs is part of the visit and comes back unchanged." | interview.md, Later answers, decision 8; expert, 2026-12-25, `stated` |
+| C200 | "An agreement is closed only by a job dated later than the day the agreement was made. The same holds after a visit correction." | interview.md, Later answers, decision 9; expert, 2026-12-27, `accepted`; replaces "on or after" in C193 |
+| C201 | "A replacement also counts as a check: the check's due point is counted from the later of two dates, the last replacement or the last check. A check never moves the replacement's due point." | interview.md, Later answers, decision 10; expert, 2026-12-27, `accepted` |
+| C202 | Priorities: R19 "Must", R20 "Must", R21 "Could", R22 "Should", R23 "Could" | prd.md, R19 to R23 (Priority); expert, 2026-12-22, mark not recorded |
+| C203 | "Must (changed from Could; expert, 2026-12-22: without a current reading R9 shows a wrong "km left")" | prd.md, R11 (Priority); expert, 2026-12-22, mark not recorded |
+| C204 | "The latest known odometer reading is the one with the newest date from any source: invoices, visits recorded by hand, noted readings (R11) and season marks (R17), whatever the order in which they were added" | prd.md, R9; expert, 2026-12-22, mark not recorded |
+| C205 | "The current state can be viewed without mobile coverage" | prd.md, R9; expert, 2026-12-22, mark not recorded |
+| C206 | "a distance interval, a time interval, or both (then whichever comes first), counted from the last time the item was done, with a source (manufacturer, own rule, law)" | prd.md, Glossary (Rule), version of 2026-12-27; replaces C85 |
+| C207 | "The rider records a visit by hand only when there is no invoice" | prd.md, R4, version of 2026-12-27; replaces C87 |
+| C208 | "each with an item, a kind (replacement, check, installation, repair, upgrade), an optional result for checks, and an optional cost." | prd.md, R4, version of 2026-12-27; replaces C88 |
+| C209 | "The same invoice (same invoice number and workshop, possibly also the date, Q15) does not create a second visit" | prd.md, R6, version of 2026-12-27; replaces C91 |
+| C210 | "While the agreement is closed, the item goes back to its rule, or to "judged by the mechanic" if it has none" | prd.md, R10, version of 2026-12-27; replaces C95 |
+| C211 | "the agreement remembers only the day it was made, not the visit that closed it" | expert answer, 2026-12-27, `accepted` (translated from Polish; she chose option (a) as worded by the Architect); replaces that part of C184; an odometer reading from a visit still remembers its visit |
+| C212 | "An agreement moves only the due point of the kind of job it is about. An agreement to check leaves the replacement's due point visible; an agreement to replace leaves the check's due point visible." | interview.md, Later answers, decision 11; expert, 2026-12-27, `accepted`; replaces C94 |
+| C213 | "The agreed date then appears as the item's next due point for that kind of job only; the due point of the other kind stays visible" | prd.md, R10, version of 2026-12-27; replaces C94 |

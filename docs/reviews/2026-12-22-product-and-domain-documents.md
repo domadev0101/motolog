@@ -50,3 +50,52 @@ The split into four models and ADR 0002 hold together. Some gaps could show a du
 - Offline scope of ADR 0002 matches R9, R11 and R22; its risks for the phone's copy are listed there as open.
 - "Newest date, then higher reading" agrees across the PRD and the domain documents.
 - A sample of more than 10 quotes from the interview and the PRD matches, except those in D10.
+
+## Round 2, 2026-12-27
+
+Files: context/ and docs/domain/, the corrected places and what they touch, read as they are now (no diff against main was seen). Decisions 9 and 10 and C211 are newer than round 1 and take precedence.
+Followed: an agreement made on the day of a visit, a later replacement, a correction of that visit's date, through the PRD, event storming, context map and model rules.
+
+### In short
+
+D1 to D7, D9 and D10 are closed; D8 stays open on purpose as HS21. The example runs the same way in all four documents. New: DF1 (safety, decided below, not yet in the documents) and DF2 (minor).
+
+### Round 1 findings (line numbers as of 2026-12-27)
+
+| ID | Status | Where |
+| --- | --- | --- |
+| D1 | closed | prd.md:114, AC7.11 to AC7.13; motolog.es.md:95; model-rules.md:63 |
+| D2 | closed | prd.md:28, :141, AC9.10, AC9.11; model-rules.md:66 |
+| D3 | closed | prd.md:159, AC10.10, AC10.11; motolog.es.md:97; model-rules.md:61 |
+| D4 | closed | prd.md:258, AC20.6, AC20.7; model-rules.md:162; context-map.md:104 |
+| D5 | closed | prd.md:245, AC19.2 to AC19.7; model-rules.md:64; motolog.es.md:25-28 |
+| D6 | closed | prd.md:41, AC10.8, AC10.9; model-rules.md:61 |
+| D7 | closed | prd.md:141, AC9.12 |
+| D8 | open, on purpose (HS21) | model-rules.md:204; context-map.md:133; AC12.3 (prd.md:191) unchanged |
+| D9 | closed | prd.md:96, :304, AC6.10, AC6.11 |
+| D10 | closed | corpus.md:92, :94, :95, :98 and C206 to C209; motolog.es.md:124 |
+
+### The example
+
+Brake pads judged by the mechanic. On 2026-10-15 a check and the agreement "check pads on 2026-12-15"; the invoice of that visit leaves it open (AC10.11, P6, INV2). A replacement recorded with 2026-12-10 closes it (AC10.8). Its date is corrected to 2026-10-10: the agreement opens again, and on 2027-01-10 its date 2026-12-15 has passed (prd.md:258, motolog.es.md:115, context-map.md:104, model-rules.md:162). Correcting the date of the 2026-10-15 visit instead does not move the day the agreement was made (C211).
+
+### New findings
+
+| ID | What does not fit, and what goes wrong | Where | Change |
+| --- | --- | --- | --- |
+| DF1 | An agreed date "appears as the item's next due point", but an item can have an inspection rule and a replacement rule. Coolant replacement due 2027-04-01 and "check coolant on 2027-06-01": read literally, the later date hides the replacement until it has passed. Round 1 did not report this. | prd.md:159 vs prd.md:26, AC7.6 (prd.md:121); model-rules.md:61 | PRD, model-rules, event storming |
+| DF2 | The correction carries "the last remaining replacement and the last remaining check", without saying what each holds (event storming mentions only dates). Without the odometer reading a km due point cannot be counted, and MotorcycleState cannot ask History (AR2). | model-rules.md:162, motolog.es.md:161 vs model-rules.md:83 | model-rules, event storming, context map: date, odometer reading, visit identifier |
+
+### Decision of the expert (2026-12-27)
+
+DF1. Does an agreement move only the due point of its own kind of job? (a) yes; (b) no, the agreed date replaces both.
+**Decision: a, in both directions.** An agreement moves only the due point of the kind of job it is about. An agreement to check leaves the replacement's due point visible; an agreement to replace leaves the check's due point visible.
+
+For the authors: record the decision in the interview's "Later answers" and in the corpus; word it in R10 with a criterion for each direction, then in the PRD glossary (Agreement), INV2, P5 and the context map. Decisions 3 and 9 on which job fulfils an agreement stay as they are.
+
+### Checked and fine
+
+- Closing and reopening an agreement agree in R10, R20, P6, P24, the context map and INV2.
+- The changes that decision 6 asked for are in place.
+- Quotes C192 to C201 match the interview notes, C204 to C210 the PRD.
+- Q17 to Q20 and HS21 to HS25 are open on purpose and not reported. Code and the AT-8 plans were not checked.

@@ -144,3 +144,25 @@ Still open (for the team, not for the expert):
 - Whether the manual's footnotes say "whichever comes first" anywhere; S14 shows separate inspection and replacement rules but no such wording.
 - Assumption: she sets and changes the roadworthiness test rule herself like any other rule; she did not ask for the app to know the law.
 - Future: more vehicles (another motorcycle, a new car with a well-kept history from day one).
+
+## Later answers
+
+Decisions of the expert made after the interview. Mark: `stated` = given by her as her own decision; `accepted` = chosen from options worded by the team.
+
+| Date | Decision | Source |
+| --- | --- | --- |
+| 2026-12-22 | 1. When a check of an item is known but no replacement, "no data" is shown for the replacement only, next to the check's due point. | expert, `accepted` (option a); review of 2026-12-22, D2 |
+| 2026-12-22 | 2. Only a job dated on or after the day the agreement was made may close it, so the agreement keeps the day it was made. **Replaced in part on 2026-12-27:** the words "on or after" no longer hold, the job must be dated later than that day (decision 9). The rest stays: the date of the job counts and the agreement keeps the day it was made. | expert, `accepted` (option a); review of 2026-12-22, D3 |
+| 2026-12-22 | 3. A replacement also closes an agreement to check. A check does not close an agreement to replace. | expert, `accepted` (option a); review of 2026-12-22, D6 |
+| 2026-12-22 | 4. Rows of the list read from the manual may be corrected and removed before she confirms the list. | expert, `accepted` (option a); review of 2026-12-22, D5 |
+| 2026-12-22 | 5. The date of a confirmed visit may be corrected, and the correction carries the date. | expert, `accepted` (option a); review of 2026-12-22, D4 |
+| 2026-12-22 | 6. An agreement is closed only while a job exists that fulfils it, counting kind and date; this is checked anew after every correction. Replaces her answer of 2026-12-16 (C185), which looked only at the visit that had closed the agreement. | expert, `accepted` (option a); review of 2026-12-22, decision 6 |
+| 2026-12-24, 2026-12-25 | 7. A visit without any job is refused (2026-12-24), and the reason is given (2026-12-25). | expert, `stated`; made while building the storage of data, docs/plans/at-8/test-plan.md, D8 and D12 |
+| 2026-12-25 | 8. The order of the jobs is part of the visit and comes back unchanged. | expert, `stated`; made while building the storage of data, docs/plans/at-8/test-plan.md, D13 |
+| 2026-12-27 | 9. An agreement is closed only by a job dated later than the day the agreement was made. The same holds after a visit correction. Replaces "on or after" in decision 2. Reason for the question: the invoice of the very visit at which the mechanic said "come back in two months" would have closed the new agreement at once. | expert, `accepted` (option a); PRD update session |
+| 2026-12-27 | 10. A replacement also counts as a check: the check's due point is counted from the later of two dates, the last replacement or the last check. A check never moves the replacement's due point. | expert, `accepted` (option a); PRD update session |
+| 2026-12-27 | 11. An agreement moves only the due point of the kind of job it is about. An agreement to check leaves the replacement's due point visible; an agreement to replace leaves the check's due point visible. | expert, `accepted` (option a); review of 2026-12-22, round 2, DF1 |
+
+Open after these decisions:
+
+- How to close or withdraw an agreement when no job is done (raised by the expert, 2026-12-27).
