@@ -17,7 +17,8 @@ internal sealed class HistoryHost : IAsyncDisposable
     public HistoryHost(string databasePath)
     {
         var services = new ServiceCollection();
-        services.AddLogging(logging => logging.AddProvider(_log));
+        // All levels, because a stored value must not reach the log at any of them. The default starts at Information.
+        services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(_log));
         services.AddHistory(databasePath);
         _services = services.BuildServiceProvider(validateScopes: true);
     }
@@ -68,6 +69,18 @@ internal sealed class HistoryHost : IAsyncDisposable
     public void AssertModuleLoggedProblem()
     {
         _log.AssertModuleLoggedProblem("History");
+    }
+
+    /// <summary>The texts of the warnings and errors that the module itself logged.</summary>
+    public IReadOnlyList<string> LoggedProblems()
+    {
+        return _log.ProblemsOf("History");
+    }
+
+    /// <summary>The texts of all log entries, also those of EF Core and those below a warning.</summary>
+    public IReadOnlyList<string> AllLoggedTexts()
+    {
+        return _log.AllTexts();
     }
 
     public ValueTask DisposeAsync()

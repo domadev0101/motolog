@@ -41,19 +41,21 @@ internal sealed class Visits(
     {
         try
         {
-            await using HistoryContext context = await contexts.CreateDbContextAsync(cancellationToken);
-            List<VisitView> visits = await context.Visits
-                .AsNoTracking()
-                .OrderBy(visit => visit.Id)
-                .Select(visit => new VisitView(
-                    visit.Id,
-                    visit.Date,
-                    visit.OdometerReading,
-                    visit.Jobs
-                        .OrderBy(job => job.Position)
-                        .Select(job => new JobView(job.ItemId, job.Kind))
-                        .ToList()))
-                .ToListAsync(cancellationToken);
+            List<VisitView> visits = await CheckedRead.RunAsync(
+                contexts,
+                (context, token) => context.Visits
+                    .AsNoTracking()
+                    .OrderBy(visit => visit.Id)
+                    .Select(visit => new VisitView(
+                        visit.Id,
+                        visit.Date,
+                        visit.OdometerReading,
+                        visit.Jobs
+                            .OrderBy(job => job.Position)
+                            .Select(job => new JobView(job.ItemId, job.Kind))
+                            .ToList()))
+                    .ToListAsync(token),
+                cancellationToken);
             return new VisitListResult.Read(visits);
         }
         catch (Exception exception) when (StorageFailure.IsStorageError(exception))

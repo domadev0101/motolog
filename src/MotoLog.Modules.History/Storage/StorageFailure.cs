@@ -20,11 +20,16 @@ internal static class StorageFailure
 
     public static bool IsStorageError(Exception exception)
     {
-        return exception is SqliteException or DbUpdateException;
+        return exception is SqliteException or DbUpdateException or DamagedDataException;
     }
 
     public static string ReasonFor(Exception exception)
     {
+        if (exception is DamagedDataException)
+        {
+            return "A stored record is damaged and cannot be read. The details are in the log.";
+        }
+
         SqliteException? databaseError = exception as SqliteException ?? exception.InnerException as SqliteException;
         return databaseError?.SqliteErrorCode switch
         {

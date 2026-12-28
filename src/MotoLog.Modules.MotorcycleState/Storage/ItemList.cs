@@ -32,12 +32,14 @@ internal sealed class ItemList(
     {
         try
         {
-            await using MotorcycleStateContext context = await contexts.CreateDbContextAsync(cancellationToken);
-            List<ItemView> items = await context.Items
-                .AsNoTracking()
-                .OrderBy(item => item.Id)
-                .Select(item => new ItemView(item.Id, item.Name))
-                .ToListAsync(cancellationToken);
+            List<ItemView> items = await CheckedRead.RunAsync(
+                contexts,
+                (context, token) => context.Items
+                    .AsNoTracking()
+                    .OrderBy(item => item.Id)
+                    .Select(item => new ItemView(item.Id, item.Name))
+                    .ToListAsync(token),
+                cancellationToken);
             return new ItemListResult.Read(items);
         }
         catch (Exception exception) when (StorageFailure.IsStorageError(exception))
