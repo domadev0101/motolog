@@ -1,6 +1,6 @@
 # Plan: AT-41, One damaged value in the data is reported, not a broken page
 
-Status: Proposed, 2026-12-27 (changed after review round 1)
+Status: Accepted, 2026-12-27 (changed after review round 1)
 
 - Research: [research.md](research.md). Review: [review.md](review.md). Source: finding M3 in [the code review of AT-8](../at-8/code-review.md)
 - Decision records: [ADR 0001](../../adr/0001-model-boundaries.md), [ADR 0002](../../adr/0002-work-without-coverage.md). Model rules: [model-rules.md](../../domain/model-rules.md)
