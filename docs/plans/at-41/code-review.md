@@ -1,5 +1,7 @@
 # Code review: AT-41, One damaged value in the data is reported, not a broken page
 
+**Current verdict: Ready (round 2, commit `4741059`). Round 1 below is kept as written.**
+
 - Issue: AT-41. Commit: `bbaf7afcf5697c2da6db4d88935abeff765cc121`. Date: 2026-12-28. Round: 1
 - Local gates: GREEN, without browser tests. CI for this commit: build-and-test: success
 
@@ -67,3 +69,37 @@ None found. The diff has no change in migrations, contracts, packages or project
 - Tester: CF1. No package for the Coder.
 - A person: write the criterion of M1 into AT-1.
 - Then new evidence for the new commit, and round 2 checks only CF1 and what it touches.
+
+## Round 2
+
+- Issue: AT-41. Commit: `47410597302722675e06686631f6fb65f0b02893`. Date: 2026-12-28
+- Local gates: GREEN, without browser tests. CI for this commit: build-and-test: success
+- Scope: CF1 and what it touches: the new cases of T2 and T9, and B13 and B14 in the test plan.
+
+### Verdict
+
+**Ready.** CF1 is closed. No new findings.
+
+### What was checked
+
+By reading; test files are in `tests/MotoLog.AcceptanceTests/`.
+
+- The two new values are 36 characters in upper case: one with `G` as the first character, one with `0` in the place of the first hyphen. The type, the length in bytes and upper case do not reject them; only the check of the characters and hyphens does.
+- T2 has both for `History_Jobs.ItemId` (`DamagedVisitTests.cs:54-55`) and for `History_Visits.Id` with `History_Jobs.VisitId` (`:59-60`). T9 has both for `MotorcycleState_Items.Id` (`DamagedItemTests.cs:20-21`).
+- For the pair of visit columns the log has to name both (`DamagedVisitTests.cs:80`, `:91`), so a break of only one of the two checks also turns the test red.
+- B13 and B14 (`test-plan.md:121-122`) fit the cases and the patterns in both `CheckedRead.cs`: under B14 the case with `G` stays green and the case with the digit turns red.
+
+### Limit of the proof
+
+The cases damage only the first character and the first hyphen. A mistake in one other place of the pattern would not be seen. CF1 did not ask for this, and the patterns of both modules are correct as written.
+
+### Reported by the user, not checked in this review
+
+- `src/` has not changed since `bbaf7af`.
+- The code commits (`0aa95ec`, `62e6001`) did not touch the acceptance or architecture tests.
+- B13 in both modules turned both new cases red. B14 in both modules turned the case with the digit red and left the case with `G` green. Both breaks were undone and the whole set was green. The failure texts were not seen.
+- The criterion of M1 is written in AT-1.
+
+### Next
+
+No package for the Tester or the Coder from this review.
