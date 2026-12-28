@@ -72,3 +72,47 @@ Open: PF1 to PF4, for the author of the plan, before phase 1. No open question f
 - Nothing was run: SQLite conversions, `FULL JOIN` and the trial of 1B were not reproduced.
 - The trial of 1B, as reported, covers History only. The check of MotorcycleState was not tried.
 - A second independent review is not asked for: the planned change only reads stored data. The risk for private data is PF3.
+
+## Test plan review
+
+- Reviewed: [test-plan.md](test-plan.md) with the changed places of [plan.md](plan.md). Date: 2026-12-28
+
+### Verdict
+
+**Ready after changes.** Every criterion has a test, but wrong checks can still pass T1 to T6. PF1 to PF4 are changed in the plan.
+
+### Findings
+
+#### PF9 (major): no fraction in `History_Jobs.Position`
+- Evidence: `test-plan.md:63` has `-1`, `2147483648` and text; `plan.md:42` accepts integers only. In SQLite text and bytes compare greater than numbers, so a check of the range alone refuses them.
+- Breaks: a check without a check of the type passes T2 and T6, and `1.5` is read as good data.
+- Settle: add `1.5` to the `Position` cases of T2. Effort: quick.
+
+#### PF10 (major): cases of T2 are missing for identifiers of visits and for the date
+- Evidence: `test-plan.md:60` gives `History_Visits.Id` and `History_Jobs.VisitId` only lower case. The NUL character is planted only in an identifier (`:59`), although `length()` and `GLOB` stop at it (`:77`).
+- Breaks: a check of type and case alone passes for the two columns, and text that is no identifier ends in an exception. A date check with `length()` and `GLOB` can accept a date followed by a NUL character and more text.
+- Settle: add, to both columns at once, text that is no identifier; add a date with a NUL character and more text. Effort: quick.
+
+#### PF11 (minor): log entries below `Information` are not recorded
+- Evidence: `tests/MotoLog.AcceptanceTests/HistoryHost.cs:20` sets no minimum level, and the default of `AddLogging` is `Information`.
+- Breaks: a stored value written with `LogDebug` passes T1 to T4, against PD9.
+- Settle: the host records all levels, also in MotorcycleState for phase 2. Effort: quick.
+
+#### PF12 (minor, phase 2): T9 has no identifier of an item in another form
+- Evidence: `test-plan.md:108` names an identifier that cannot be parsed; `plan.md:38` also refuses lower case.
+- Breaks: a check that only asks whether the identifier can be parsed passes.
+- Settle: add lower case in `MotorcycleState_Items.Id` to T9. Effort: quick.
+
+### Decisions of the decision maker, 2026-12-28
+
+| Question | Decision | To change |
+| --- | --- | --- |
+| PF9, PF10, PF12 | A: the Tester adds the cases | PF9 and PF10 before the tests of phase 1, PF12 before phase 2 |
+| PF11 | A: the tests record all log levels | `HistoryHost.cs` in phase 1, `MotorcycleStateHost.cs` in phase 2 |
+
+The differences listed at the end of the test plan are not errors. No other contradiction between the two plans was found.
+
+### Not checked
+
+- Nothing was run. The behaviour of SQLite in PF9 and PF10 and the default log level in PF11 come from knowledge of the libraries and from `test-plan.md:77`.
+- The stored forms reported in `test-plan.md:17-18` were not reproduced.

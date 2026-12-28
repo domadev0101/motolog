@@ -1,6 +1,6 @@
 # Test plan: AT-41, One damaged value in the data is reported, not a broken page
 
-Status: Written 2026-12-28 with the answers of the decision maker of that day. Phase 1 is in detail, phase 2 in outline.
+Status: Written 2026-12-28 with the answers of the decision maker of that day. Changed the same day after its review (PF9 to PF12 in [review.md](review.md)). Phase 1 is in detail, phase 2 in outline.
 
 ## In short
 
@@ -57,10 +57,10 @@ Kind **integration** means the module through its contract, with a real temporar
 - **T1:** `Repair`, `check`, `0`, `7`, each a separate case.
 - **T2**, each a separate case:
   - `History_Jobs.ItemId`: text that is no identifier; a good identifier in lower case, in braces, without hyphens, and with a NUL character and more text at the end.
-  - `History_Visits.Id` and `History_Jobs.VisitId`: the same identifier in lower case in both, so that job and visit still match and only the check of the content can see it. The log names both columns.
-  - `History_Visits.Date`: text that is no date, `2001-02-30`, `0000-01-01`, a date with a time.
+  - `History_Visits.Id` and `History_Jobs.VisitId`, the same damage in both, so that job and visit still match and only the check of the content can see it: the identifier in lower case; text that is no identifier (PF10). The log names both columns.
+  - `History_Visits.Date`: text that is no date, `2001-02-30`, `0000-01-01`, a date with a time, a good date with a NUL character and more text at the end (PF10).
   - `History_Visits.OdometerReading`: text, `12.5`, `2147483648`, `-2147483649`.
-  - `History_Jobs.Position`: `-1`, `2147483648`, text.
+  - `History_Jobs.Position`: `-1`, `1.5` (PF9), `2147483648`, text.
 - **T3:** the row of a visit is removed, its job stays. **T4:** the jobs of a visit are removed, the visit stays.
 - **T5:** in one file a damaged `ItemId`, a damaged odometer reading in another visit, and a visit without a job. The log has all three places.
 - **T7:** the cases come from `JobKind` itself, so a new kind is covered without a change of the test.
@@ -74,7 +74,10 @@ Kind **integration** means the module through its contract, with a real temporar
   - the planted value is not in the reason and not in any log entry of any category, also not inside an exception (TD3);
   - the file is the same, byte for byte, before and after the read;
   - after the value is put right, the same running module reads the full list.
-- The NUL case: SQLite's `length()` stops at a NUL character. Tried in SQLite 3.45.1: such a value has length 36 and matches a `GLOB` pattern of an identifier, although it has 38 bytes.
+- T3 and T4 plant no value; they look for the identifier of the visit instead.
+- The host records log entries of all levels, from `Trace` up (PF11): `HistoryHost.cs` in phase 1, `MotorcycleStateHost.cs` in phase 2.
+- Each test reads the planted value back and compares it and its SQLite type before the module reads, so a failed setup shows itself.
+- The NUL cases: SQLite's `length()` stops at a NUL character. Tried in SQLite 3.45.1: such a value has length 36 and matches a `GLOB` pattern of an identifier, although it has 38 bytes.
 - T6 follows `plan:90`: tables and columns come from the database file, bytes go into one column at a time with foreign keys off. A table without a row fails the test. The list of migrations and `__EFMigrationsLock` are left out.
 - An integer column turns text such as `12` into a number, so the planted text must not look like a number.
 - Files of phase 1, all in `tests/MotoLog.AcceptanceTests/`: `DamagedVisitTests.cs` (T1 to T5), `StoredColumnTests.cs` (T6), `VisitStorageTests.cs` (T7, T8 are added, nothing else changes), `LogRecorder.cs` and `HistoryHost.cs` (access to the text and the exception of the entries).
@@ -105,7 +108,7 @@ Phase 2: take away the check of the name; T6 must name `MotorcycleState_Items.Na
 
 ## Phase 2 in outline
 
-- T9: an identifier that cannot be parsed, and bytes instead of a name, with the same proof as T1 to T4. T6 is extended to MotorcycleState. PD3 does not apply.
+- T9: in `MotorcycleState_Items.Id` an identifier that cannot be parsed and a good one in lower case (PF12), and bytes instead of a name, with the same proof as T1 to T4. T6 is extended to MotorcycleState. PD3 does not apply.
 - The existing page test for a list that is not read stays unchanged (`plan:121`).
 - The Tester writes out the cases and breaks before phase 2, when CI is green after phase 1.
 
@@ -124,7 +127,7 @@ Phase 2: take away the check of the name; T6 must name `MotorcycleState_Items.Na
 | --- | --- | --- | --- |
 | TD1 | The reason for damaged data contains the words `stored record` and `damaged`. The rest of the sentence is free | decision maker, 2026-12-28 | no |
 | TD2 | When records do not fit together, the log contains exactly `job without its visit` or `visit without a job` | decision maker, 2026-12-28 | no |
-| TD3 | The planted value is looked for in the log and the reason only when it is distinctive. `0`, `7`, `check` and `-1` are left out, because they can be there for another reason; `12.5` too | Tester; for `0`, `7` and `check` shown to the decision maker, no objection | no |
+| TD3 | The planted value is looked for in the log and the reason only when it is distinctive. `0`, `7`, `check` and `-1` are left out, because they can be there for another reason; `12.5` and `1.5` too | Tester; for `0`, `7` and `check` shown to the decision maker, no objection | no |
 | TD4 | T7 and T8 are proven by the Coder's breaks B4 to B9 | decision maker, 2026-12-28 | no |
 
 ## Where plan.md says something else
