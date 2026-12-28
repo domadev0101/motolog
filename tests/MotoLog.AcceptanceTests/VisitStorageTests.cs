@@ -1,3 +1,4 @@
+using System.Globalization;
 using MotoLog.Modules.History.Contracts;
 using Xunit;
 
@@ -139,6 +140,60 @@ public sealed class VisitStorageTests : IDisposable
         var refused = Assert.IsType<VisitSaveResult.Refused>(result);
         Assert.False(string.IsNullOrWhiteSpace(refused.Reason), "Refused, but no reason is given.");
         await host.AssertStoredAsync(earlier);
+    }
+
+    // AT-41, T7: every kind the app writes can be read back, also a kind added later.
+    [Theory]
+    [MemberData(nameof(AllKinds))]
+    public async Task EveryKind_SavedThenReopened_IsUnchanged(JobKind kind)
+    {
+        // Given a saved visit with a job of this kind
+        VisitView saved;
+        await using (var before = new HistoryHost(_database.FilePath))
+        {
+            await before.StartReadyAsync();
+            saved = await before.RecordSavedAsync(new DateOnly(2001, 3, 31), 11_111, new JobView(_fakePads, kind));
+        }
+
+        // When the module is started again on the same file
+        await using var after = new HistoryHost(_database.FilePath);
+        await after.StartReadyAsync();
+
+        // Then the visit is read back unchanged
+        await after.AssertStoredAsync(saved);
+    }
+
+    // AT-41, T8: the limits of the date and of the odometer reading are good data, and so is a negative reading (PD4).
+    [Theory]
+    [InlineData("2001-03-31", -1)]
+    [InlineData("2001-03-31", int.MinValue)]
+    [InlineData("2001-03-31", int.MaxValue)]
+    [InlineData("0001-01-01", 11_111)]
+    [InlineData("9999-12-31", 11_111)]
+    public async Task ExtremeValues_SavedThenReopened_AreUnchanged(string date, int odometerReading)
+    {
+        // Given a saved visit with a value at the limit
+        VisitView saved;
+        await using (var before = new HistoryHost(_database.FilePath))
+        {
+            await before.StartReadyAsync();
+            saved = await before.RecordSavedAsync(
+                DateOnly.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                odometerReading,
+                new JobView(_fakePads, JobKind.Check));
+        }
+
+        // When the module is started again on the same file
+        await using var after = new HistoryHost(_database.FilePath);
+        await after.StartReadyAsync();
+
+        // Then the visit is read back unchanged
+        await after.AssertStoredAsync(saved);
+    }
+
+    public static TheoryData<JobKind> AllKinds()
+    {
+        return [.. Enum.GetValues<JobKind>()];
     }
 
     public void Dispose()
