@@ -26,12 +26,12 @@ Status: Accepted, 2026-12-27 (changed after review round 1)
 | PD6 | How reads call the check | Through one method per module that checks first and only then runs the read | See "How later queries read" | plan | no |
 | PD7 | Check for PD3 | Two more conditions in the same check query | No second query | plan | no |
 | PD8 | Place of the check | A separate one in `Storage` of each module | A shared project would need a change of the module rules | plan | no |
-| PD9 | Reason and log | Reason: a stored record is damaged and cannot be read. Log: every damaged place as `table.column`, or the name of the PD3 condition; never a stored value | The value can be personal data | plan | no |
+| PD9 | Reason and log | Reason: a stored record is damaged and cannot be read. Log: every damaged place as `table.column`, or the name of the PD3 condition; never a stored value. Required words and names: TD1 and TD2 in [test-plan.md](test-plan.md#decisions) | The value can be personal data | plan | no |
 | PD10 | Strictness | Only the form the app writes, see "Accepted form of each column" | A looser check lets damage through | decision maker (2A) | no |
 
 ### Accepted form of each column
 
-Everything else in the column is damaged data, also an empty value (NULL). Sources: the two migrations, `VisitConfiguration.cs:28-29`, `Visit.cs:46`, `JobKind.cs:6-13`, and [data types of Microsoft.Data.Sqlite](https://learn.microsoft.com/dotnet/standard/data/sqlite/types).
+Everything else in the column is damaged data, also an empty value (NULL). No test can store a NULL, because all columns are `NOT NULL`; the code review looks for it in the check. Sources: the two migrations, `VisitConfiguration.cs:28-29`, `Visit.cs:46`, `JobKind.cs:6-13`, and [data types of Microsoft.Data.Sqlite](https://learn.microsoft.com/dotnet/standard/data/sqlite/types).
 
 | Column | SQLite type of the value | Accepted content | Damaged, for example |
 | --- | --- | --- | --- |
@@ -77,8 +77,8 @@ Each phase is two commits: the red tests of the Tester, then the code and tests 
 ### Phase 1. Damaged data in History is reported
 
 Files, by the Tester, in `tests/MotoLog.AcceptanceTests/`:
-- Tests of damaged visits and jobs, and the guard for stored columns, for History.
-- `LogRecorder.cs`: also keeps the text and the exception of an entry, so that a test can look for a place and for a planted value.
+- Tests of damaged visits and jobs, and the guard for stored columns, for History (new files). `VisitStorageTests.cs`: only T7 and T8 are added.
+- `LogRecorder.cs` and `HistoryHost.cs`: also keep the text and the exception of an entry, at every log level, so that a test can look for a place and for a planted value.
 
 Files, by the Coder:
 - `src/MotoLog.Modules.History/Storage/`: the check query with the method for reading, and the error type for damaged data (new, internal). `Visits.cs`: `ListAsync` passes its LINQ query, unchanged, to that method. `StorageFailure.cs`: the reason for the new error type. `HistoryContext.cs`: the comment.
@@ -90,15 +90,15 @@ Steps:
 3. Tester: write the guard. It takes the tables and columns from the database file, puts bytes into one column at a time, with foreign keys off, and expects "not read" and that column in the log. A table without a row fails the guard. The list of migrations and the migration lock are left out.
 4. Coder: write the check query. It returns every damaged place, not only the first, and no stored value. The names of the kinds come from `JobKind`, not from a second list.
 5. Coder: write the method for reading, use it in `ListAsync`, and turn the new error type into "not read" with the reason and the log entry of PD9. The filter of `catch` accepts no other new exception.
-6. Coder: write the test of PD1, run the second proofs and put the failure texts in the pull request.
+6. Coder: write the test of PD1, run the second proofs (breaks B1 to B9 in [test-plan.md](test-plan.md#break-after-the-code)) and put the failure texts in the pull request.
 
 Gate:
 - Seen red first: an unknown kind of job ends in an exception instead of "not read".
-- Each of these gives "not read": the kinds `Repair`, `check`, `0` and `7`; an identifier and a date that cannot be parsed; the day `2001-02-30`; text and `2147483648` in the odometer reading; a job without its visit; a visit without a job.
-- In each case the reason says that a stored record is damaged, and is not the general "unexpected error". The log of the module names the table and column, or the PD3 condition. No log entry holds the planted value, also not inside an exception.
+- Each damaged value in the cases of T1 to T4 in [test-plan.md](test-plan.md#cases) gives "not read": unknown kinds, forms outside the table above in every other column, a job without its visit, a visit without a job. With several damaged places in one file, the log names all of them (T5).
+- In each case the reason has the words of TD1, and is not the general "unexpected error". The log of the module names the table and column, or the PD3 condition as in TD2. No log entry holds the planted value, also not inside an exception; the tests do not look for the short values listed in TD3.
 - In each case the file is the same, byte for byte, before and after the read, and after the value is put right the same running module reads the full list.
-- The guard passes for every column of History. Second proofs: take away the check of one column, once an ordinary one and once `History_Jobs.VisitId`, and add a column that the check does not know. The guard fails each time and names the column.
-- Every kind in `JobKind` can be saved and read back. A negative odometer reading is read.
+- The guard passes for every column of History. Second proofs, B1 to B3: take away the check of one column, once an ordinary one and once `History_Jobs.VisitId`, and add a column that the check does not know. The guard fails each time and names the column.
+- Every kind in `JobKind` can be saved and read back (T7). A negative odometer reading and the limits of the reading and of the date are read (T8). Both tests are green at once, so they count only after B4 to B9 turned them red (TD4).
 - An `InvalidOperationException` that does not come from the check leaves `ListAsync` as it is (the Coder's test). The code review confirms that the check and the method for reading have no `catch`, and that `ListAsync` catches only the errors of the database and the new type.
 - The existing tests pass unchanged. Full check passes. The diff has no change in migrations, contracts, packages or project files.
 
@@ -171,3 +171,12 @@ Round 1, 2026-12-27.
 | PF6 | changed, by decision 4B | The test of PD1 is in the Coder's files and steps; the code review guards PD1 |
 | PF7 | changed, by decision 3B | PD11, its second proof and its part of the risk are removed; what remains is stated in risk 4 |
 | PF8 | not changed, by decision 2A | The strict form stays and its effect is accepted: risk 2 |
+
+Review of the test plan, 2026-12-28. The plan was also aligned with the table "Where plan.md says something else" in [test-plan.md](test-plan.md#where-planmd-says-something-else): PD9, the note on NULL, and the files, step 6 and gate of phase 1. PD1 to PD10 stay as decided.
+
+| Finding | Changed or rejected | Where or why |
+| --- | --- | --- |
+| PF9 | changed in the test plan | `1.5` in `Position`: cases of T2. The gate of phase 1 refers to them; the table of accepted forms already allows only integers |
+| PF10 | changed in the test plan | Text that is no identifier in both visit columns, and a date with a NUL character: cases of T2. The gate of phase 1 refers to them |
+| PF11 | changed | Files of phase 1: every log level is recorded, in `HistoryHost.cs`. For phase 2 the test plan names `MotorcycleStateHost.cs` |
+| PF12 | changed in the test plan | An item identifier in lower case: T9, phase 2. The table of accepted forms already refuses it |
