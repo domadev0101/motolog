@@ -1,12 +1,13 @@
 # Test plan: AT-41, One damaged value in the data is reported, not a broken page
 
-Status: Written 2026-12-28 with the answers of the decision maker of that day. Changed the same day after its review (PF9 to PF12 in [review.md](review.md)), and again when phase 1 was finished: the cases and breaks of phase 2. Both phases are in detail.
+Status: Written 2026-12-28 with the answers of the decision maker of that day. Changed the same day after its review (PF9 to PF12 in [review.md](review.md)), and again when phase 1 was finished: the cases and breaks of phase 2. Changed after the code review (CF1 in [code-review.md](code-review.md)): two more identifiers in T2 and T9, B13 and B14. Both phases are in detail.
 
 ## In short
 
 - Highest risks: a damaged value shown as a good one, good data refused so that every read of History stops, and a stored value that reaches the log.
 - Phase 1 has 8 tests by the Tester. T1 to T6 must be red before the code. T7 and T8 are green at once and are ready only after the Coder's breaks B4 to B9 turned them red.
 - Phase 2 adds T9, T10 and the MotorcycleState case of T6. T10 is green at once and is ready only after break B11 turned it red.
+- The cases of CF1 in T2 and T9 were written after the code, so they are green at once and are ready only after B13 and B14 turned them red.
 - The Coder needs the exact texts of TD1 and TD2 before writing code.
 - The table "Accepted form of each column" in the plan matches what the app stores. The extreme values were not in that check; T8 stores them.
 - Stays unproven: a later read that goes past the check. Only the code review can see it.
@@ -57,8 +58,8 @@ Kind **integration** means the module through its contract, with a real temporar
 
 - **T1:** `Repair`, `check`, `0`, `7`, each a separate case.
 - **T2**, each a separate case:
-  - `History_Jobs.ItemId`: text that is no identifier; a good identifier in lower case, in braces, without hyphens, and with a NUL character and more text at the end.
-  - `History_Visits.Id` and `History_Jobs.VisitId`, the same damage in both, so that job and visit still match and only the check of the content can see it: the identifier in lower case; text that is no identifier (PF10). The log names both columns.
+  - `History_Jobs.ItemId`: text that is no identifier; a good identifier in lower case, in braces, without hyphens, and with a NUL character and more text at the end; 36 characters with a `G`, and 36 characters with a hexadecimal digit in the place of a hyphen (CF1).
+  - `History_Visits.Id` and `History_Jobs.VisitId`, the same damage in both, so that job and visit still match and only the check of the content can see it: the identifier in lower case; text that is no identifier (PF10); the same two values of 36 characters (CF1). The log names both columns.
   - `History_Visits.Date`: text that is no date, `2001-02-30`, `0000-01-01`, a date with a time, a good date with a NUL character and more text at the end (PF10).
   - `History_Visits.OdometerReading`: text, `12.5`, `2147483648`, `-2147483649`.
   - `History_Jobs.Position`: `-1`, `1.5` (PF9), `2147483648`, text.
@@ -68,7 +69,7 @@ Kind **integration** means the module through its contract, with a real temporar
 - **T8:** the readings `-1`, `-2147483648` and `2147483647`; the dates `0001-01-01` and `9999-12-31`. Each is a separate case.
 - **T6:** one case per module, each on a file with only the tables of that module.
 - **T9**, each a separate case:
-  - `MotorcycleState_Items.Id`: text that is no identifier; a good identifier in lower case (PF12), in braces, without hyphens, and with a NUL character and more text at the end.
+  - `MotorcycleState_Items.Id`: text that is no identifier; a good identifier in lower case (PF12), in braces, without hyphens, and with a NUL character and more text at the end; 36 characters with a `G`, and 36 characters with a hexadecimal digit in the place of a hyphen (CF1).
   - `MotorcycleState_Items.Name`: bytes that are readable as text, so only a check of the type can see them. Bytes that are not text are in T6.
 - **T10:** an item with an empty name next to another one, saved and read after a restart.
 
@@ -97,10 +98,11 @@ Kind **integration** means the module through its contract, with a real temporar
 - **T7 and T8 are green at once,** because saving and reading good data already works. They are ready only after B4 to B9.
 - **T9 and the MotorcycleState case of T6, by the Tester, before the code of phase 2,** in the same way as T1 to T6.
 - **T10 is green at once,** like T7 and T8. It is ready only after B11.
+- **The cases of CF1 in T2 and T9 are green at once,** because the check already works. They are ready only after B13 and B14.
 
 ## Break after the code
 
-The Coder makes these breaks in the finished code of the phase, B1 to B9 in phase 1 and B10 to B12 in phase 2, one at a time, runs the named test, puts the failure text in the pull request and undoes the break. The tests are not touched. If the named test stays green, stop and tell the Tester.
+The Coder makes these breaks in the finished code of the phase, B1 to B9 in phase 1, B10 to B12 in phase 2, and B13 and B14 after the code review in both modules, one at a time, runs the named test, puts the failure text in the pull request and undoes the break. The tests are not touched. If the named test stays green, stop and tell the Tester.
 
 | ID | Break | Must turn red |
 | --- | --- | --- |
@@ -116,6 +118,8 @@ The Coder makes these breaks in the finished code of the phase, B1 to B9 in phas
 | B10 | Take away the check of the name of an item (`plan:119`) | T6, case `MotorcycleState`, naming `MotorcycleState_Items.Name`; and T9, the case of the name |
 | B11 | The check refuses an empty name | T10 |
 | B12 | The check of the identifier of an item also accepts lower case | T9, case lower case |
+| B13 | In each module, for every identifier column: the condition `Id = upper(Id)`, with the name of the column, in place of the `GLOB` pattern. The checks of type and length stay | Both cases of CF1: in T2 for `ItemId` and for `Id` with `VisitId`, in T9 for `Id` |
+| B14 | In each module, for every identifier column: a `GLOB` pattern that accepts `0-9`, `A-F` or a hyphen in each of the 36 places. The checks of type and length stay | The case with a digit in the place of a hyphen: in T2 for `ItemId` and for `Id` with `VisitId`, in T9 for `Id`. The case with `G` stays green |
 
 PD3 does not apply to phase 2: an item has no other record of the module that it must fit. The existing page test for a list that is not read stays unchanged (`plan:121`).
 
@@ -135,7 +139,7 @@ PD3 does not apply to phase 2: an item has no other record of the module that it
 | TD1 | The reason for damaged data contains the words `stored record` and `damaged`. The rest of the sentence is free | decision maker, 2026-12-28 | no |
 | TD2 | When records do not fit together, the log contains exactly `job without its visit` or `visit without a job` | decision maker, 2026-12-28 | no |
 | TD3 | The planted value is looked for in the log and the reason only when it is distinctive. `0`, `7`, `check` and `-1` are left out, because they can be there for another reason; `12.5` and `1.5` too | Tester; for `0`, `7` and `check` shown to the decision maker, no objection | no |
-| TD4 | T7 and T8 are proven by the Coder's breaks B4 to B9. T10 is proven in the same way by B11 | decision maker, 2026-12-28; B11 added by the Tester | no |
+| TD4 | T7 and T8 are proven by the Coder's breaks B4 to B9. T10 is proven in the same way by B11, and the cases of CF1 by B13 and B14 | decision maker, 2026-12-28; B11 added by the Tester | no |
 
 ## Where plan.md says something else
 

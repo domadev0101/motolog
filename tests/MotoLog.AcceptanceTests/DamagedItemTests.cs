@@ -16,6 +16,9 @@ public sealed class DamagedItemTests : IDisposable
     [InlineData("MotorcycleState_Items.Id", "'{' || {value} || '}'", "text")]
     [InlineData("MotorcycleState_Items.Id", "replace({value}, '-', '')", "text")]
     [InlineData("MotorcycleState_Items.Id", "{value} || char(0) || 'fake tail'", "text")]
+    // CF1: still 36 characters in upper case, with a letter that is not hexadecimal, or a digit in the place of a hyphen.
+    [InlineData("MotorcycleState_Items.Id", "'G' || substr({value}, 2)", "text")]
+    [InlineData("MotorcycleState_Items.Id", "substr({value}, 1, 8) || '0' || substr({value}, 10)", "text")]
     // Bytes that are readable as text, so only a check of the type can see them. Unreadable bytes are in StoredColumnTests.
     [InlineData("MotorcycleState_Items.Name", "CAST('Fake name as bytes' AS BLOB)", "blob")]
     public async Task Item_WithDamagedValue_IsNotRead(string column, string value, string storedAs)

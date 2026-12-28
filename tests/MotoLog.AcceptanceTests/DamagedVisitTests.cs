@@ -50,9 +50,14 @@ public sealed class DamagedVisitTests : IDisposable
     [InlineData("History_Jobs.ItemId", "'{' || {value} || '}'", "text", true)]
     [InlineData("History_Jobs.ItemId", "replace({value}, '-', '')", "text", true)]
     [InlineData("History_Jobs.ItemId", "{value} || char(0) || 'fake tail'", "text", true)]
+    // CF1: still 36 characters in upper case, with a letter that is not hexadecimal, or a digit in the place of a hyphen.
+    [InlineData("History_Jobs.ItemId", "'G' || substr({value}, 2)", "text", true)]
+    [InlineData("History_Jobs.ItemId", "substr({value}, 1, 8) || '0' || substr({value}, 10)", "text", true)]
     // The same damage in both columns: job and visit still match, so only the check of the content can see it.
     [InlineData("History_Visits.Id + History_Jobs.VisitId", "lower({value})", "text", true)]
     [InlineData("History_Visits.Id + History_Jobs.VisitId", "'fake-identifier'", "text", true)]
+    [InlineData("History_Visits.Id + History_Jobs.VisitId", "'G' || substr({value}, 2)", "text", true)]
+    [InlineData("History_Visits.Id + History_Jobs.VisitId", "substr({value}, 1, 8) || '0' || substr({value}, 10)", "text", true)]
     [InlineData("History_Visits.Date", "'fake-date'", "text", true)]
     [InlineData("History_Visits.Date", "'2001-02-30'", "text", true)]
     [InlineData("History_Visits.Date", "'0000-01-01'", "text", true)]
