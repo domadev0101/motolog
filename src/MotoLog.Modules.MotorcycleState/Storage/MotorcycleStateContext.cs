@@ -10,6 +10,8 @@ internal sealed class MotorcycleStateContext(DbContextOptions<MotorcycleStateCon
     /// <summary>Starts the name of every table of this module, because all modules share one file.</summary>
     public const string TablePrefix = "MotorcycleState_";
 
+    // Read only through CheckedRead: a damaged value read directly can look like a good one.
+    // A new column or table also needs its condition there.
     public DbSet<Item> Items => Set<Item>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
