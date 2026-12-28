@@ -1,11 +1,12 @@
 # Test plan: AT-41, One damaged value in the data is reported, not a broken page
 
-Status: Written 2026-12-28 with the answers of the decision maker of that day. Changed the same day after its review (PF9 to PF12 in [review.md](review.md)). Phase 1 is in detail, phase 2 in outline.
+Status: Written 2026-12-28 with the answers of the decision maker of that day. Changed the same day after its review (PF9 to PF12 in [review.md](review.md)), and again when phase 1 was finished: the cases and breaks of phase 2. Both phases are in detail.
 
 ## In short
 
 - Highest risks: a damaged value shown as a good one, good data refused so that every read of History stops, and a stored value that reaches the log.
 - Phase 1 has 8 tests by the Tester. T1 to T6 must be red before the code. T7 and T8 are green at once and are ready only after the Coder's breaks B4 to B9 turned them red.
+- Phase 2 adds T9, T10 and the MotorcycleState case of T6. T10 is green at once and is ready only after break B11 turned it red.
 - The Coder needs the exact texts of TD1 and TD2 before writing code.
 - The table "Accepted form of each column" in the plan matches what the app stores. The extreme values were not in that check; T8 stores them.
 - Stays unproven: a later read that goes past the check. Only the code review can see it.
@@ -31,7 +32,7 @@ Misuse:
 
 - **Reaching the data of somebody else:** does not apply; the app holds the data of one person and `ListAsync` takes no identifier.
 - **Data that is not what it claims to be:** this is the issue itself; T1 to T6.
-- **Private data in a log or message:** T1 to T4 look for the planted value in the reason and in the whole log.
+- **Private data in a log or message:** T1 to T4 and T9 look for the planted value in the reason and in the whole log.
 - **An expensive operation repeated without end:** the cost of one read is accepted (`plan:64-69`); no test.
 
 ## Tests
@@ -49,7 +50,7 @@ Kind **integration** means the module through its contract, with a real temporar
 | T7 | 1 | integration | `EveryKind_SavedThenReopened_IsUnchanged` | `plan:101`, risk 2 of the plan | The check has its own list of kinds and refuses one that the app writes | Tester |
 | T8 | 1 | integration | `ExtremeValues_SavedThenReopened_AreUnchanged` | PD4, PD10, `plan:40-41`, `plan:101` | The check refuses a negative reading, or is wrong by one at a limit | Tester |
 | C1 | 1, 2 | the Coder decides | the Coder names it | PD1, 4B, `plan:102` | A mistake in the code is reported as damaged data | Coder (4B) |
-| T9 | 2 | integration | `Item_WithDamagedValue_IsNotRead` | criterion 2, `plan:118` | A damaged identifier breaks the page, or bytes are shown as a name | Tester |
+| T9 | 2 | integration | `Item_WithDamagedValue_IsNotRead` | criteria 2 and 3, `plan:38-39`, `plan:118`, PF12 | The check only asks whether the identifier can be parsed, so another form passes; or bytes are shown as a name | Tester |
 | T10 | 2 | integration | `Item_WithEmptyName_IsReadUnchanged` | `plan:39`, `plan:118` | The check refuses an empty name that `AddAsync` accepts | Tester |
 
 ### Cases
@@ -65,6 +66,11 @@ Kind **integration** means the module through its contract, with a real temporar
 - **T5:** in one file a damaged `ItemId`, a damaged odometer reading in another visit, and a visit without a job. The log has all three places.
 - **T7:** the cases come from `JobKind` itself, so a new kind is covered without a change of the test.
 - **T8:** the readings `-1`, `-2147483648` and `2147483647`; the dates `0001-01-01` and `9999-12-31`. Each is a separate case.
+- **T6:** one case per module, each on a file with only the tables of that module.
+- **T9**, each a separate case:
+  - `MotorcycleState_Items.Id`: text that is no identifier; a good identifier in lower case (PF12), in braces, without hyphens, and with a NUL character and more text at the end.
+  - `MotorcycleState_Items.Name`: bytes that are readable as text, so only a check of the type can see them. Bytes that are not text are in T6.
+- **T10:** an item with an empty name next to another one, saved and read after a restart.
 
 ### Notes for writing the tests
 
@@ -74,6 +80,7 @@ Kind **integration** means the module through its contract, with a real temporar
   - the planted value is not in the reason and not in any log entry of any category, also not inside an exception (TD3);
   - the file is the same, byte for byte, before and after the read;
   - after the value is put right, the same running module reads the full list.
+- T9 checks the same five things for an item. Every value planted in T9 is distinctive, so it is always looked for in the log.
 - T3 and T4 plant no value; they look for the identifier of the visit instead.
 - The host records log entries of all levels, from `Trace` up (PF11): `HistoryHost.cs` in phase 1, `MotorcycleStateHost.cs` in phase 2.
 - Each test reads the planted value back and compares it and its SQLite type before the module reads, so a failed setup shows itself.
@@ -81,16 +88,19 @@ Kind **integration** means the module through its contract, with a real temporar
 - T6 follows `plan:90`: tables and columns come from the database file, bytes go into one column at a time with foreign keys off. A table without a row fails the test. The list of migrations and `__EFMigrationsLock` are left out.
 - An integer column turns text such as `12` into a number, so the planted text must not look like a number.
 - Files of phase 1, all in `tests/MotoLog.AcceptanceTests/`: `DamagedVisitTests.cs` (T1 to T5), `StoredColumnTests.cs` (T6), `VisitStorageTests.cs` (T7, T8 are added, nothing else changes), `LogRecorder.cs` and `HistoryHost.cs` (access to the text and the exception of the entries).
+- Files of phase 2, in the same project: `DamagedItemTests.cs` (T9), `ItemStorageTests.cs` (T10 is added, nothing else changes), `StoredColumnTests.cs` (T6 gets the module as a case), `MotorcycleStateHost.cs`, and `DamagedData.cs`: planting a value and the comparisons, moved there from `DamagedVisitTests.cs` and used by both phases. The cases and comparisons of T1 to T6 for History stay the same.
 - No new package and no new contract are needed.
 
 ### Seen red
 
 - **T1 to T6, by the Tester, before the code.** Some cases end in an exception today, others are read as good data. Both mean that the behaviour is missing. A failure while the damage is planted is not a red test.
 - **T7 and T8 are green at once,** because saving and reading good data already works. They are ready only after B4 to B9.
+- **T9 and the MotorcycleState case of T6, by the Tester, before the code of phase 2,** in the same way as T1 to T6.
+- **T10 is green at once,** like T7 and T8. It is ready only after B11.
 
 ## Break after the code
 
-The Coder makes these breaks in the finished code of phase 1, one at a time, runs the named test, puts the failure text in the pull request and undoes the break. The tests are not touched. If the named test stays green, stop and tell the Tester.
+The Coder makes these breaks in the finished code of the phase, B1 to B9 in phase 1 and B10 to B12 in phase 2, one at a time, runs the named test, puts the failure text in the pull request and undoes the break. The tests are not touched. If the named test stays green, stop and tell the Tester.
 
 | ID | Break | Must turn red |
 | --- | --- | --- |
@@ -103,14 +113,11 @@ The Coder makes these breaks in the finished code of phase 1, one at a time, run
 | B7 | The check refuses `2147483647` (`<` instead of `<=`) | T8, case `2147483647` |
 | B8 | The check refuses the day `0001-01-01` | T8, case `0001-01-01` |
 | B9 | The check refuses the day `9999-12-31` | T8, case `9999-12-31` |
+| B10 | Take away the check of the name of an item (`plan:119`) | T6, case `MotorcycleState`, naming `MotorcycleState_Items.Name`; and T9, the case of the name |
+| B11 | The check refuses an empty name | T10 |
+| B12 | The check of the identifier of an item also accepts lower case | T9, case lower case |
 
-Phase 2: take away the check of the name; T6 must name `MotorcycleState_Items.Name` (`plan:119`). For T10, which is green at once: the check refuses an empty name.
-
-## Phase 2 in outline
-
-- T9: in `MotorcycleState_Items.Id` an identifier that cannot be parsed and a good one in lower case (PF12), and bytes instead of a name, with the same proof as T1 to T4. T6 is extended to MotorcycleState. PD3 does not apply.
-- The existing page test for a list that is not read stays unchanged (`plan:121`).
-- The Tester writes out the cases and breaks before phase 2, when CI is green after phase 1.
+PD3 does not apply to phase 2: an item has no other record of the module that it must fit. The existing page test for a list that is not read stays unchanged (`plan:121`).
 
 ## Not tested and why
 
@@ -128,11 +135,11 @@ Phase 2: take away the check of the name; T6 must name `MotorcycleState_Items.Na
 | TD1 | The reason for damaged data contains the words `stored record` and `damaged`. The rest of the sentence is free | decision maker, 2026-12-28 | no |
 | TD2 | When records do not fit together, the log contains exactly `job without its visit` or `visit without a job` | decision maker, 2026-12-28 | no |
 | TD3 | The planted value is looked for in the log and the reason only when it is distinctive. `0`, `7`, `check` and `-1` are left out, because they can be there for another reason; `12.5` and `1.5` too | Tester; for `0`, `7` and `check` shown to the decision maker, no objection | no |
-| TD4 | T7 and T8 are proven by the Coder's breaks B4 to B9 | decision maker, 2026-12-28 | no |
+| TD4 | T7 and T8 are proven by the Coder's breaks B4 to B9. T10 is proven in the same way by B11 | decision maker, 2026-12-28; B11 added by the Tester | no |
 
 ## Where plan.md says something else
 
-The Tester does not change the plan. These are for its author.
+The Tester does not change the plan. These are for its author. The rows about phase 1 are already in the plan (its review log, 2026-12-28); the last row, about phase 2, is new.
 
 | Place | plan.md now | This test plan |
 | --- | --- | --- |
@@ -144,6 +151,7 @@ The Tester does not change the plan. These are for its author.
 | `plan:93`, `plan:100` | Second proofs only for the guard | B4 to B9 are added for T7 and T8 |
 | `plan:101` | Every kind and a negative reading | T8 adds the limits of the reading and of the date |
 | `plan:34` | An empty value (NULL) is damaged data | True, but no test can store one; the code review checks it |
+| `plan:118`, `plan:119` | An identifier that cannot be parsed and bytes in the name; one second proof, for the name | T9 adds the other forms from the plan's own table; B11 and B12 are added |
 
 None of these changes a decision PD1 to PD10.
 

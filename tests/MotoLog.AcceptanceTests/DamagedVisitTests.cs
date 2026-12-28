@@ -1,5 +1,3 @@
-using System.Text;
-using System.Text.RegularExpressions;
 using MotoLog.Modules.History.Contracts;
 using Xunit;
 
@@ -110,7 +108,7 @@ public sealed class DamagedVisitTests : IDisposable
 
         // Then the lost jobs are reported, not left out
         AssertReported(host, reason, JobWithoutVisit);
-        Assert.DoesNotContain(host.LoggedProblems(), text => Names(text, VisitWithoutJob));
+        Assert.DoesNotContain(host.LoggedProblems(), text => DamagedData.Names(text, VisitWithoutJob));
         AssertNotRevealed(host, reason, visits[0].Id.ToString());
         await AssertReadAfterRepairAsync(host, undamaged, visits);
     }
@@ -131,7 +129,7 @@ public sealed class DamagedVisitTests : IDisposable
 
         // Then the visit is reported, not shown without jobs
         AssertReported(host, reason, VisitWithoutJob);
-        Assert.DoesNotContain(host.LoggedProblems(), text => Names(text, JobWithoutVisit));
+        Assert.DoesNotContain(host.LoggedProblems(), text => DamagedData.Names(text, JobWithoutVisit));
         AssertNotRevealed(host, reason, visits[0].Id.ToString());
         await AssertReadAfterRepairAsync(host, undamaged, visits);
     }
@@ -178,11 +176,8 @@ public sealed class DamagedVisitTests : IDisposable
         return [first, second];
     }
 
-    /// <summary>
-    /// Puts a value into one column of a visit, or of its second job, past the module. Proves that SQLite really holds
-    /// it in the expected type, so that no test is red because of a failed setup. Returns the stored text.
-    /// </summary>
-    private async Task<string> PlantAsync(Guid visitId, string place, string value, string storedAs)
+    /// <summary>Puts a value into one column of a visit, or of its second job. Returns the stored text.</summary>
+    private Task<string> PlantAsync(Guid visitId, string place, string value, string storedAs)
     {
         string[] parts = place.Split('.');
         (string table, string column) = (parts[0], parts[1]);
@@ -200,21 +195,7 @@ public sealed class DamagedVisitTests : IDisposable
                 "VisitId" = '{id}' AND "Position" = 1
                 """,
         };
-        string expression = value.Replace("{value}", $"\"{column}\"", StringComparison.Ordinal);
-
-        IReadOnlyList<string> found = await _database.QueryAsync(
-            $"""SELECT CAST(rowid AS TEXT) FROM "{table}" WHERE {rows};""");
-        Assert.True(found.Count > 0, $"No row to damage in {place}.");
-        IReadOnlyList<string> expected = await _database.QueryAsync(
-            $"""SELECT hex({expression}) FROM "{table}" WHERE {rows};""");
-
-        await _database.ExecuteAsync(
-            $"""PRAGMA foreign_keys = OFF; UPDATE "{table}" SET "{column}" = {expression} WHERE {rows};""");
-
-        IReadOnlyList<string> stored = await _database.QueryAsync(
-            $"""SELECT typeof("{column}") || ':' || hex("{column}") FROM "{table}" WHERE rowid IN ({string.Join(", ", found)});""");
-        Assert.Equal(expected.Select(hex => $"{storedAs}:{hex}"), stored);
-        return Encoding.UTF8.GetString(Convert.FromHexString(expected[0]));
+        return DamagedData.PlantAsync(_database, place, rows, value, storedAs);
     }
 
     private Task RemoveAsync(string table, string column, Guid id)
@@ -226,41 +207,18 @@ public sealed class DamagedVisitTests : IDisposable
     /// <summary>Reads the list, asserts that it is "not read" and that the file is unchanged, and returns the reason.</summary>
     private async Task<string> ReadDamagedAsync(HistoryHost host)
     {
-        byte[] before = await ReadFileAsync();
-        VisitListResult result = await host.ListAsync();
-        byte[] after = await ReadFileAsync();
-
-        var notRead = Assert.IsType<VisitListResult.NotRead>(result);
-        Assert.True(before.AsSpan().SequenceEqual(after), "Reading changed the data file.");
-        return notRead.Reason;
+        VisitListResult result = await DamagedData.ReadWithoutChangeAsync(_database, host.ListAsync);
+        return Assert.IsType<VisitListResult.NotRead>(result).Reason;
     }
 
     private static void AssertReported(HistoryHost host, string reason, params string[] places)
     {
-        // The two required parts of the reason are decision TD1; the rest of the sentence is free.
-        Assert.Contains("stored record", reason, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("damaged", reason, StringComparison.OrdinalIgnoreCase);
-
-        IReadOnlyList<string> problems = host.LoggedProblems();
-        Assert.All(
-            places,
-            place => Assert.True(problems.Any(text => Names(text, place)), $"The log of History does not name \"{place}\"."));
+        DamagedData.AssertReported(reason, host.LoggedProblems(), places);
     }
 
-    /// <summary>
-    /// Asserts that neither the reason nor any log entry holds the value. A value with a NUL character is looked for
-    /// in its parts, and one in braces without them.
-    /// </summary>
     private static void AssertNotRevealed(HistoryHost host, string reason, string planted)
     {
-        foreach (string part in planted.Split('\0'))
-        {
-            string secret = part.Trim('{', '}');
-            Assert.DoesNotContain(secret, reason, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain(
-                host.AllLoggedTexts(),
-                text => text.Contains(secret, StringComparison.OrdinalIgnoreCase));
-        }
+        DamagedData.AssertNotRevealed(reason, host.AllLoggedTexts(), planted);
     }
 
     /// <summary>Puts the undamaged file back and asserts that the same running module reads the whole list.</summary>
@@ -268,12 +226,6 @@ public sealed class DamagedVisitTests : IDisposable
     {
         await File.WriteAllBytesAsync(_database.FilePath, undamaged, TestContext.Current.CancellationToken);
         await host.AssertStoredAsync(visits);
-    }
-
-    // As a whole name, so that a longer name that only starts the same does not count.
-    private static bool Names(string text, string place)
-    {
-        return Regex.IsMatch(text, $@"(?<!\w){Regex.Escape(place)}(?!\w)", RegexOptions.CultureInvariant);
     }
 
     private Task<byte[]> ReadFileAsync()

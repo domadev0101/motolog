@@ -78,6 +78,30 @@ public sealed class ItemStorageTests : IDisposable
         host.AssertModuleLoggedProblem();
     }
 
+    // AT-41, T10: an empty name is good data, because the app accepts and writes it.
+    [Fact]
+    public async Task Item_WithEmptyName_IsReadUnchanged()
+    {
+        // Given a saved item with an empty name next to another one
+        ItemView unnamed;
+        ItemView pads;
+        await using (var before = new MotorcycleStateHost(_database.FilePath))
+        {
+            await before.StartReadyAsync();
+            unnamed = await before.AddSavedAsync("");
+            pads = await before.AddSavedAsync("Fake brake pads");
+        }
+
+        // When the module is started again on the same file
+        await using var after = new MotorcycleStateHost(_database.FilePath);
+        await after.StartReadyAsync();
+        ItemListResult result = await after.ListAsync();
+
+        // Then both items are read back unchanged
+        var read = Assert.IsType<ItemListResult.Read>(result);
+        Assert.Equal([unnamed, pads], read.Items.OrderBy(item => item.Name, StringComparer.Ordinal));
+    }
+
     public void Dispose()
     {
         _database.Dispose();

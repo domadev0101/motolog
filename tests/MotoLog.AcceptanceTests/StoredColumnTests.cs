@@ -1,5 +1,5 @@
-using System.Text.RegularExpressions;
 using MotoLog.Modules.History.Contracts;
+using MotoLog.Modules.MotorcycleState.Contracts;
 using Xunit;
 
 namespace MotoLog.AcceptanceTests;
@@ -16,31 +16,22 @@ public sealed class StoredColumnTests : IDisposable
 
     private readonly TemporaryDatabase _database = new();
 
-    [Fact]
-    public async Task EveryStoredColumn_WhenDamaged_IsNamedInLog()
+    [Theory]
+    [InlineData("History")]
+    [InlineData("MotorcycleState")]
+    public async Task EveryStoredColumn_WhenDamaged_IsNamedInLog(string module)
     {
-        // Given a saved visit, and every column in which the module keeps data
-        await using (var host = new HistoryHost(_database.FilePath))
-        {
-            await host.StartReadyAsync();
-            await host.RecordSavedAsync(
-                new DateOnly(2001, 3, 31),
-                11_111,
-                new JobView(Guid.Parse("aaaaaaaa-0000-4000-8000-000000000001"), JobKind.Replacement));
-        }
-
+        // Given a saved record, and every column in which the module keeps data
+        await SaveRecordAsync(module);
         byte[] undamaged = await File.ReadAllBytesAsync(_database.FilePath, TestContext.Current.CancellationToken);
-        IReadOnlyList<(string Table, string Column)> columns = await DataColumnsAsync();
+        IReadOnlyList<(string Table, string Column)> columns = await DataColumnsAsync(module);
 
         // When the list is read with bytes in one column at a time
         var problems = new List<string>();
         foreach ((string table, string column) in columns)
         {
             await File.WriteAllBytesAsync(_database.FilePath, undamaged, TestContext.Current.CancellationToken);
-            await using var host = new HistoryHost(_database.FilePath);
-            await host.StartReadyAsync();
-            await PlantBytesAsync(table, column);
-            string? problem = await ProblemWithReadAsync(host, $"{table}.{column}");
+            string? problem = await ProblemWithDamagedColumnAsync(module, table, column);
             if (problem is not null)
             {
                 problems.Add($"{table}.{column}: {problem}");
@@ -56,12 +47,59 @@ public sealed class StoredColumnTests : IDisposable
         _database.Dispose();
     }
 
-    private static async Task<string?> ProblemWithReadAsync(HistoryHost host, string place)
+    private async Task SaveRecordAsync(string module)
     {
-        VisitListResult result;
+        if (module == "History")
+        {
+            await using var host = new HistoryHost(_database.FilePath);
+            await host.StartReadyAsync();
+            await host.RecordSavedAsync(
+                new DateOnly(2001, 3, 31),
+                11_111,
+                new JobView(Guid.Parse("aaaaaaaa-0000-4000-8000-000000000001"), JobKind.Replacement));
+        }
+        else
+        {
+            await using var host = new MotorcycleStateHost(_database.FilePath);
+            await host.StartReadyAsync();
+            await host.AddSavedAsync("Fake brake pads");
+        }
+    }
+
+    /// <summary>Starts the module, damages the column while it is running, and reads the list.</summary>
+    private async Task<string?> ProblemWithDamagedColumnAsync(string module, string table, string column)
+    {
+        if (module == "History")
+        {
+            await using var host = new HistoryHost(_database.FilePath);
+            await host.StartReadyAsync();
+            await PlantBytesAsync(table, column);
+            return await ProblemWithReadAsync(
+                async () => await host.ListAsync() is VisitListResult.NotRead,
+                host.LoggedProblems,
+                $"{table}.{column}");
+        }
+        else
+        {
+            await using var host = new MotorcycleStateHost(_database.FilePath);
+            await host.StartReadyAsync();
+            await PlantBytesAsync(table, column);
+            return await ProblemWithReadAsync(
+                async () => await host.ListAsync() is ItemListResult.NotRead,
+                host.LoggedProblems,
+                $"{table}.{column}");
+        }
+    }
+
+    private static async Task<string?> ProblemWithReadAsync(
+        Func<Task<bool>> isNotRead,
+        Func<IReadOnlyList<string>> loggedProblems,
+        string place)
+    {
+        bool notRead;
         try
         {
-            result = await host.ListAsync();
+            notRead = await isNotRead();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -69,17 +107,16 @@ public sealed class StoredColumnTests : IDisposable
             return $"the read ended with {exception.GetType().Name}: {exception.Message}";
         }
 
-        if (result is not VisitListResult.NotRead)
+        if (!notRead)
         {
             return "the bytes were read as good data";
         }
 
-        bool named = host.LoggedProblems()
-            .Any(text => Regex.IsMatch(text, $@"(?<!\w){Regex.Escape(place)}(?!\w)", RegexOptions.CultureInvariant));
-        return named ? null : "not read, but the log of History does not name the column";
+        bool named = loggedProblems().Any(text => DamagedData.Names(text, place));
+        return named ? null : "not read, but the log of the module does not name the column";
     }
 
-    private async Task<IReadOnlyList<(string Table, string Column)>> DataColumnsAsync()
+    private async Task<IReadOnlyList<(string Table, string Column)>> DataColumnsAsync(string module)
     {
         IReadOnlyList<string> tables = await _database.QueryAsync(
             $"""
@@ -88,7 +125,7 @@ public sealed class StoredColumnTests : IDisposable
                 AND NOT EXISTS (SELECT 1 FROM pragma_table_info(m."name") AS c WHERE c."name" = 'MigrationId')
             ORDER BY "name";
             """);
-        Assert.True(tables.Count > 0, "History has no table for its data, so this test has nothing to check.");
+        Assert.True(tables.Count > 0, $"{module} has no table for its data, so this test has nothing to check.");
 
         var columns = new List<(string Table, string Column)>();
         foreach (string table in tables)
